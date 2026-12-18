@@ -54,7 +54,7 @@ You can run it like this:
 |-------|----------|
 | `/desarrollo` | Plan a feature and build it via delegated agents. |
 | `codebase-memory` | Structural code queries via the codebase-memory-mcp graph. |
-| `delegate-by-default` | Orchestrator mode: dispatch subagents instead of working inline, ideal for saving tokens. Every subagent spawns with the house rules already injected (artifacts in English, smallest thing that works, no client names, verify before claiming done, commit signature). |
+| `delegate-by-default` | Delegates only when it pays off: large work that splits into independent pieces goes to subagents, and what fits in a handful of tool calls is done directly, saving tokens without multiplying cost. Every subagent spawns with the house rules already injected (artifacts in English, smallest thing that works, no client names, verify before claiming done, commit signature). |
 | `caveman` | Ultra-compressed replies: strips filler, keeps every technical detail. Spends far fewer tokens — for you and for the subagents you dispatch. |
 | `explore` and `implementer` agents | Plugin subagents: `explore` (haiku, read-only) locates code and returns file:line pointers; `implementer` (sonnet) writes code from a spec and runs the checks. The orchestrator escalates to opus only when the implementer is blocked. |
 | `humanizar` | Brand voice for Spanish copy — you can customize it with your own copy style. |
