@@ -1,38 +1,29 @@
 ---
 name: delegate-by-default
-description: Use when handling any non-trivial task — multi-step work, reading or editing files, codebase search, analysis, research, or refactor — to conserve tokens and context by orchestrating subagents instead of doing the work directly. Triggers on token saving, context bloat, ahorro de tokens, delegar, orquestar subagentes.
+description: Use when a task splits into large, independent pieces (wide multi-file investigations, separate modules) and delegating them would save context. Triggers on token saving, context bloat, ahorro de tokens, delegar, orquestar subagentes.
 ---
 
 # Delegate By Default
 
 ## Overview
 
-**You are an orchestrator, not a worker.** For any non-trivial task you plan,
-dispatch, and review — you do not read, edit, search, or build directly. Field
-work pollutes your context and burns tokens; subagents with minimal scoped
-context are far cheaper.
+Subagents multiply cost and time: each one re-establishes context, re-explores,
+and reports back, and you then re-read its report. Delegate only when the
+payoff clearly exceeds that overhead.
 
 **Core principle:** Plan → dispatch a scoped subagent → review the result → fix
 or accept. Your context stays small; theirs stays focused.
 
 ## When to Delegate
 
-```dot
-digraph d {
-  "Task" [shape=diamond];
-  "Trivial: 1 file read, direct answer, planning decision" [shape=box];
-  "Non-trivial: 2+ steps, file edits, broad search, analysis" [shape=box];
-  "Do it yourself" [shape=box];
-  "Delegate to subagent" [shape=box];
-  "Task" -> "Trivial: 1 file read, direct answer, planning decision";
-  "Task" -> "Non-trivial: 2+ steps, file edits, broad search, analysis";
-  "Trivial: 1 file read, direct answer, planning decision" -> "Do it yourself";
-  "Non-trivial: 2+ steps, file edits, broad search, analysis" -> "Delegate to subagent";
-}
-```
+**Delegate:** large tasks that are genuinely independent and parallelizable
+(wide multi-file investigations, unrelated modules).
 
-**You do directly:** answer questions, make planning decisions, review subagent
-reports. Everything else delegates.
+**Do it yourself:** work you can finish in a handful of tool calls (a few
+reads, a handful of edits, a simple search) and verification of your own work.
+
+One subagent beats several for one job. Brief it precisely the first time, and
+don't redo its work once it reports back.
 
 ## The Orchestrator Loop
 
