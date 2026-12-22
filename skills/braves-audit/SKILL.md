@@ -205,8 +205,30 @@ LOW, and a change that breaks existing behaviour can be HIGH even if it
 isn't security. Quality and `a11y:` findings never exceed MEDIUM.
 
 Output: a one-line verdict (ready / needs changes), then the findings
-most severe first, each with `file:line`, the defect and a concrete
-failure scenario. Fixes are applied only if the user asks (braves-fix).
+most severe first, each in this shape, labels in the user's language:
+
+```markdown
+**MEDIUM · Correctness · Quick fix**
+`path/to/file.ts:42`
+
+**Check there is something to save before asking.**
+
+On an unregistered project the user is asked for a tag and a notebook
+before the session is reviewed. If nothing happened, they answer for
+nothing and the config is written anyway.
+
+Move the check to the top of Step 0.
+```
+
+- Labels: severity, type (correctness, security, quality, a11y) and
+  effort (quick fix, or larger change).
+- Title: an instruction that says what to do, not the name of the problem.
+- Problem: one short paragraph, the concrete case and its consequence.
+- Fix: one or two sentences that don't repeat the problem. If it needs a
+  decision from the user, say which one instead.
+
+No tables, badges or collapsed blocks. Fixes are applied only if the user
+asks (braves-fix).
 
 ## Limits
 
