@@ -25,8 +25,8 @@ prototype to validate X, the real project starts with the docs."
 ## Flow
 
 1. **Interview** — use fable-plan's questions (REQUIRED SUB-SKILL:
-   fable-plan), one at a time, until you have answers that support
-   decisions: problem, user, scope and NON-scope, data, constraints,
+   fable-plan), base decisions in one batch first, until you have
+   answers that support decisions: problem, user, scope and NON-scope, data, constraints,
    success. Skip whatever context already answers.
 2. **Generate the documents** in the project's `docs/`, IN THIS ORDER,
    each short and decisive (max ~2 pages, decisions, not prose):

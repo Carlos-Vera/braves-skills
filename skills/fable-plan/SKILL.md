@@ -12,8 +12,9 @@ license: MIT
 # Fable Plan
 
 The questions a senior architect asks BEFORE writing code, and the
-phased plan that comes out of the answers. One question at a time; wait
-for the answer before the next.
+phased plan that comes out of the answers. Ask the base decisions together
+in one batch (`AskUserQuestion` takes up to 4). After that, ask one at a
+time, and only what depends on an earlier answer.
 
 ## The questions
 
