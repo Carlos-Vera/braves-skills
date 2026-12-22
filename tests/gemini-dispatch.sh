@@ -558,5 +558,47 @@ else
   fail "--status: an old stream for the folder itself does not hide a live one below it" "out=[$OUT28]"
 fi
 
+# --- 29: a snapshot captures dirty and untracked files, leaves the repo
+#         exactly as it was, and two of them diff to the dispatch's work alone
+
+REPO29="$TMP/proj-snapshot"
+mkdir -p "$REPO29/sub"
+git -C "$REPO29" init -q
+printf 'one\n' > "$REPO29/tracked"
+git -C "$REPO29" add tracked
+git -C "$REPO29" -c user.name=t -c user.email=t@example.com commit -qm init
+printf 'user edit\n' >> "$REPO29/tracked"
+printf 'user draft\n' > "$REPO29/untracked"
+STATUS29=$(git -C "$REPO29" status --porcelain)
+HEAD29=$(git -C "$REPO29" rev-parse HEAD)
+BEFORE29=$(sh "$SCRIPT" --snapshot "$REPO29/sub" 2>/dev/null)
+STATUS29B=$(git -C "$REPO29" status --porcelain)
+printf 'gemini\n' > "$REPO29/created"
+printf 'gemini\n' >> "$REPO29/untracked"
+AFTER29=$(sh "$SCRIPT" --snapshot "$REPO29" 2>/dev/null)
+DIFF29=$(git -C "$REPO29" diff --name-only "$BEFORE29" "$AFTER29" | tr '\n' ' ')
+
+if [ "$STATUS29" = "$STATUS29B" ] && [ "$HEAD29" = "$(git -C "$REPO29" rev-parse HEAD)" ] &&
+   [ "$DIFF29" = "created untracked " ]; then
+  pass "--snapshot: diffs to the dispatch's own work and leaves the repo untouched"
+else
+  fail "--snapshot: diffs to the dispatch's own work and leaves the repo untouched" \
+    "status=[$STATUS29B] diff=[$DIFF29]"
+fi
+
+# --- 30: a repo rooted at the home folder is refused, not hashed whole
+
+HOME30="$TMP/home"
+mkdir -p "$HOME30/work"
+git -C "$HOME30" init -q
+if OUT30=$(HOME="$HOME30" sh "$SCRIPT" --snapshot "$HOME30/work" 2>&1); then
+  fail "--snapshot: refuses a repo rooted at the home folder" "out=[$OUT30]"
+else
+  case "$OUT30" in
+    *"home folder"*) pass "--snapshot: refuses a repo rooted at the home folder" ;;
+    *) fail "--snapshot: refuses a repo rooted at the home folder" "out=[$OUT30]" ;;
+  esac
+fi
+
 printf '\n%s passed, %s failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]

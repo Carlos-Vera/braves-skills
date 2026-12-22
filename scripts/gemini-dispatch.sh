@@ -104,6 +104,7 @@ Usage:
   gemini-dispatch.sh --id <project-dir>           # print the stored conversation id and exit
   gemini-dispatch.sh --watch <project-dir>        # print step by step what the current (or last) run did
   gemini-dispatch.sh --status <project-dir>       # one line for a statusline, or nothing at all
+  gemini-dispatch.sh --snapshot <project-dir>     # record the working tree without committing; prints a tree id
 
 GEMINI_TIMEOUT (default 900) is the hard ceiling in whole seconds; GEMINI_IDLE
 (default 300) cuts a dispatch that has stopped taking steps — the shape a stall
@@ -132,17 +133,39 @@ while [ $# -gt 0 ]; do
     --id) MODE=id; shift ;;
     --watch) MODE=watch; shift ;;
     --status) MODE=status; shift ;;
+    --snapshot) MODE=snapshot; shift ;;
     *) break ;;
   esac
 done
 
 case "$MODE" in
-  id|watch|status) [ $# -eq 1 ] || { usage >&2; exit 2; }; DIR=$1 ;;
+  id|watch|status|snapshot) [ $# -eq 1 ] || { usage >&2; exit 2; }; DIR=$1 ;;
   *)        [ $# -eq 2 ] || { usage >&2; exit 2; }; DIR=$1; PROMPT=$2 ;;
 esac
 
 [ -d "$DIR" ] || { echo "ERROR: not a directory: $DIR" >&2; exit 1; }
 ABS_DIR=$(cd "$DIR" && pwd)
+
+if [ "$MODE" = "snapshot" ]; then
+  # Commits, the index and the branch stay untouched: the tree is written
+  # through a throwaway copy of the index. Untracked files are included, so
+  # diffing two snapshots also shows the files a dispatch created.
+  TOP=$(git -C "$ABS_DIR" rev-parse --show-toplevel 2>/dev/null) || {
+    echo "ERROR: not inside a git repository: $ABS_DIR" >&2; exit 1; }
+  # A stray repo in the home folder would hash the user's whole disk.
+  if [ "$TOP" = "$(cd "$HOME" && pwd -P)" ]; then
+    echo "ERROR: the repository root is the home folder; not taking a snapshot of it" >&2
+    exit 1
+  fi
+  SNAP=$(mktemp -d)
+  trap 'rm -rf "$SNAP"' EXIT
+  INDEX=$(git -C "$TOP" rev-parse --git-path index)
+  case "$INDEX" in /*) ;; *) INDEX="$TOP/$INDEX" ;; esac
+  if [ -f "$INDEX" ]; then cp "$INDEX" "$SNAP/index"; fi
+  GIT_INDEX_FILE="$SNAP/index" git -C "$TOP" add -A
+  GIT_INDEX_FILE="$SNAP/index" git -C "$TOP" write-tree
+  exit 0
+fi
 
 mkdir -p "$GEMINI_STATE"
 # Per-project state key: the absolute path with `/` and spaces flattened to
