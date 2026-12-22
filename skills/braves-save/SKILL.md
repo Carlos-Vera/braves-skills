@@ -96,6 +96,8 @@ Go through the whole conversation and identify:
 - **Revealed user preferences** - any new feedback on how the user likes to
   work
 
+If nothing significant happened, say so and stop: no empty memories or log.
+
 **Important: Summarize actions, not raw content.**
 
 When reviewing the session:

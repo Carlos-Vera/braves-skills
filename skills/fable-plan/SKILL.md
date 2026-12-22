@@ -13,8 +13,8 @@ license: MIT
 
 The questions a senior architect asks BEFORE writing code, and the
 phased plan that comes out of the answers. Ask the base decisions together
-in one batch (`AskUserQuestion` takes up to 4). After that, ask one at a
-time, and only what depends on an earlier answer.
+in one batch (`AskUserQuestion` takes up to 4; send another batch if more are
+left). Ask one at a time only what depends on an earlier answer.
 
 ## The questions
 

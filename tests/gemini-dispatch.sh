@@ -586,6 +586,23 @@ else
     "status=[$STATUS29B] diff=[$DIFF29]"
 fi
 
+# --- 29b: a snapshot survives gc for 30 days, then its ref is dropped; and a
+#          TMPDIR inside the repo does not end up in the picture
+
+git -C "$REPO29" update-ref "refs/braves/snapshots/1000-$BEFORE29" "$BEFORE29"
+mkdir -p "$REPO29/tmp"
+AGAIN29=$(TMPDIR="$REPO29/tmp" sh "$SCRIPT" --snapshot "$REPO29" 2>/dev/null)
+git -C "$REPO29" gc -q --prune=now
+if [ "$AGAIN29" = "$AFTER29" ] &&
+   [ "$(git -C "$REPO29" cat-file -t "$BEFORE29" 2>/dev/null)" = "tree" ] &&
+   ! git -C "$REPO29" show-ref -q "refs/braves/snapshots/1000-$BEFORE29" &&
+   git -C "$REPO29" log --all --oneline >/dev/null 2>&1; then
+  pass "--snapshot: survives gc, expires old refs, ignores its own scratch files"
+else
+  fail "--snapshot: survives gc, expires old refs, ignores its own scratch files" \
+    "again=[$AGAIN29] after=[$AFTER29] refs=[$(git -C "$REPO29" for-each-ref | tr '\n' ' ')]"
+fi
+
 # --- 30: a repo rooted at the home folder is refused, not hashed whole
 
 HOME30="$TMP/home"

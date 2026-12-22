@@ -57,7 +57,8 @@ sh "${CLAUDE_SKILL_DIR}/../../scripts/gemini-dispatch.sh" --snapshot "<dir>"
 ```
 
 It makes no commit and leaves the index and branch alone, so it needs no
-permission and sweeps nobody's files into the history. Take a second one
+permission and sweeps nobody's files into the history. The snapshot is kept
+for 30 days. Take a second one
 after the dispatch: `git diff <before> <after>` is what changed in between,
 new files included. If someone else edits the repo meanwhile, their changes
 show up there too.
