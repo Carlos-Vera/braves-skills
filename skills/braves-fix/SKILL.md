@@ -57,10 +57,13 @@ most recent one) and the user doesn't bring a concrete bug:
    assertion), never only as a code comment or a note in
    CLAUDE.md/AGENTS.md. Prose doesn't stop the next agent from
    repeating it.
-9. **Fresh-context review.** After green, the main session runs
-   `/braves-audit diff` over the change. Its reviewers are the fresh
-   context (never the agent that wrote the fix). Fix confirmed findings, each
-   with its own regression test.
+9. **Fresh-context review, when the fix warrants it.** Run
+   `/braves-audit diff` when the fix touches auth, money, data or
+   migrations, spans several modules, or is for a bug that already came
+   back once. Its reviewers are the fresh context (never the agent that
+   wrote the fix). Fix confirmed findings, each with its own regression
+   test. For any other fix, the review braves-ship runs before the PR is
+   enough.
 
 ## Anti-"it's fine now"
 
