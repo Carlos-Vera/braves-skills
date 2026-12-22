@@ -557,14 +557,14 @@ const Panel: ClientModule<View, State> = (view, surface) => {
   }
 
   // Neo: while Claude works the data holds still; when the turn ends a line rises from the stage and
-  // rewrites it, the old view above the line, the new one below (Gemini and the PR stay live throughout).
+  // rewrites it, the old view above the line, the new one below (Gemini, the branch and its PR stay live throughout).
   const wave = surface.state?.wave ?? -1
   // Held from the turn's start until the wave has gone (a turn that just ended, or a wave on its way).
   const holding = view.working || !!surface.state?.wasWorking || !!surface.state?.waveAt
   if (view.working) frozen ??= lastIdle ?? view
   else if (!holding) (frozen = undefined), (lastIdle = view)
   const fresh = rowsOf(view)
-  const stale = holding ? rowsOf({ ...(frozen ?? view), gemini: view.gemini, pull: view.pull }) : fresh
+  const stale = holding ? rowsOf({ ...(frozen ?? view), gemini: view.gemini, branch: view.branch, pull: view.pull }) : fresh
   const footer = STAGE_ROWS + 1 + (ticker.length > 0 ? 1 : 0)
   const line = wave < 0 ? -1 : Math.round(Math.min(fresh.length, surface.rows - footer) * (1 - wave / 1000))
   const body = wave < 0 ? (holding ? stale : fresh) : fresh.map((row, i) =>

@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 
-import { bar, colorFor, fmtDuration, fmtTokens, accountOf, commitTitle, langOf, marquee, tildePath, parseGemini, parsePull, planOf } from './format'
+import { bar, colorFor, fmtDuration, fmtTokens, accountOf, commitTitle, langOf, leavesFolder, marquee, tildePath, parseGemini, parsePull, planOf } from './format'
 
 test('formats the panel figures', () => {
   expect(fmtTokens(950)).toBe('950')
@@ -75,4 +75,10 @@ test('reads the open pull request and what its checks say', () => {
   expect(pr({ mergeable: 'CONFLICTING', statusCheckRollup: [ok] })?.state).toBe('conflict')
   expect(pr({ state: 'MERGED' })).toBe(null)
   expect(parsePull('')).toBe(null)
+})
+
+test('knows a command that may commit in another folder', () => {
+  expect(leavesFolder('cd ../other && git commit -F msg.txt')).toBe(true)
+  expect(leavesFolder('git -C ../other commit -F msg.txt')).toBe(true)
+  expect(leavesFolder('git commit -F msg.txt')).toBe(false)
 })
