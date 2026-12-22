@@ -318,7 +318,7 @@ All generation commands support:
 
 | Error | Cause | Action |
 |-------|-------|--------|
-| Authentication/cookie error | Session expired | Run `notebooklm login` again |
+| Authentication/cookie error | Session expired | Run the login script from "Authenticate" again, never `notebooklm login` |
 | "No notebook context" | Context not set | Run `notebooklm use <id>` |
 | Rate limit | Google throttling | Wait 5-10 min, retry |
 | Download failure | Incomplete generation | Check `artifact list` for status |

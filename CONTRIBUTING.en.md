@@ -10,8 +10,8 @@ consistent and easy to maintain.
 Use [Conventional Commits](https://www.conventionalcommits.org/):
 `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, etc.
 
-Do not add AI attribution lines (e.g. `Co-Authored-By: Claude`) to commit
-messages.
+AI co-authorship (`Co-Authored-By: Claude`) is optional; if you add it, it
+goes alone in the last paragraph of the message.
 
 ## Language
 
@@ -39,7 +39,7 @@ fires regardless of which language the user writes in.
 - `master` is protected: only the maintainer (Carlos Vera) commits
   directly. Everyone else works on a new branch, opens a PR, and the
   maintainer verifies and merges.
-- PRs are squash-merged. Target branch: `master`.
+- PRs are rebase-merged, the only method the repo allows. Target branch: `master`.
 - Keep diffs minimal — no drive-by refactors bundled with unrelated
   changes.
 - Every merged PR adds you to the README contributors grid and counts

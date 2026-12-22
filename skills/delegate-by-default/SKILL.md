@@ -32,7 +32,8 @@ don't redo its work once it reports back.
    context — use `./worker-prompt.md`.
 3. Receive the report.
 4. Review the *actual* result, not just the summary.
-5. On failure: give clear, concise fix instructions and re-dispatch a fresh agent.
+5. On failure: fix a small slip yourself; otherwise re-dispatch a fresh agent
+   with clear fix instructions.
 
 ## Minimal Context
 
@@ -46,13 +47,13 @@ in English, smallest thing that works, no client names, verify before claiming
 done, commit signature). Don't restate them in the dispatch prompt — you'd be
 paying twice for the same instruction.
 
-## Caveman Mode Is Mandatory
+## Terse Reports
 
-Every dispatched subagent must operate in caveman mode (skill
-`braves-skills:caveman`) for ALL its communication and reports — ~75% fewer
-tokens, full technical accuracy preserved. It affects communication only,
-never the code or files produced. Put the instruction inside the dispatch
-prompt.
+`./worker-prompt.md` already asks for terse reports. Unless
+`subagent_rules.caveman` is `false` in `~/.claude/braves-skills.json`, also add
+to the dispatch prompt that the worker reports in caveman mode
+(`braves-skills:caveman`). It affects reports only, never the code or files
+produced.
 
 ## Reusing An Agent — Three-Way Decision
 
@@ -104,16 +105,15 @@ then review the resulting changes when they land.
 ## Review And Correction
 
 Subagents report with a status: `DONE`, `DONE_WITH_CONCERNS`, `BLOCKED`, or
-`NEEDS_CONTEXT`. Review the real output. On error, give specific concise fix
-instructions and re-dispatch a fresh agent — never patch it yourself (context
-pollution) and never retry unchanged. Re-dispatching on the same model is fine with new,
+`NEEDS_CONTEXT`. Review the real output. Fix a small slip yourself. For
+anything larger, give specific fix instructions and re-dispatch a fresh agent;
+never retry unchanged. Re-dispatching on the same model is fine with new,
 specific instructions; repeated failure falls under the escalation rule.
 
 ## Red Flags
 
 | Rationalization | Reality |
 |-----------------|---------|
-| "It's quick, I'll just do it myself" | Quick for you = your context grows every task. Delegate. |
 | "I'll reuse the agent, it already has context" | Old context is noise for a new task. Fresh agent, or `/compact` first. |
 | "I'll pass the whole conversation just in case" | Extra context inflates tokens. Pass only what the task needs. |
 | "Cheap model to save money" | Start on `sonnet`, but a worker that flails costs more: on `BLOCKED`, two failed correction rounds or a repeated error, re-dispatch a fresh implementer on `opus` with what was tried. |

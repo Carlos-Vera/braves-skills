@@ -4,8 +4,8 @@ description: >
   Ultra-compressed communication mode. Cuts token usage by stripping filler,
   articles and hedging while keeping full technical accuracy. Levels: lite,
   full (default), ultra. Use when the user says "caveman", "caveman mode",
-  "modo caveman", "habla como caveman", "less tokens", "menos tokens",
-  "be brief", "sé breve", or invokes /caveman.
+  "modo caveman", "habla como caveman", or invokes /caveman. Not for a
+  plain request to be brief.
 ---
 
 # Caveman
@@ -24,7 +24,7 @@ This copy is a derivative with four deliberate changes:
 1. The three wenyan (classical Chinese) levels were removed — half the
    intensity table and ~40% of the examples, unused here.
 2. Spanish triggers were added to the description (`modo caveman`,
-   `menos tokens`, `sé breve`); the original fired in English only.
+   `habla como caveman`); the original fired in English only.
 3. An explicit language boundary was added — "Caveman compresses; it does not
    translate." — so it does not collide with an always-answer-in-Spanish rule.
 4. The safety carve-out was reinforced: Auto-Clarity kept, plus "Compression

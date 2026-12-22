@@ -4,7 +4,7 @@
 
 You are a security expert reviewing the changes on a checked-out branch.
 Audit them for bugs, changes that break existing functionality, and
-security vulnerabilities. Be thorough and rigorous: nothing slips through.
+security vulnerabilities.
 
 ## Scope
 
