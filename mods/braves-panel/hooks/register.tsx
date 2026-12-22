@@ -1,9 +1,9 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Account, Gemini, Lang, News, Turn } from '../types'
+import type { Account, Gemini, Lang, News, Pull, Turn } from '../types'
 
-import { LABELS, NEWS_TTL, accountOf, commitTitle, fmtDuration, langOf, parseGemini, planOf, tildePath, untilReset } from './format'
+import { LABELS, NEWS_TTL, accountOf, commitTitle, fmtDuration, langOf, parseGemini, parsePull, planOf, tildePath, untilReset } from './format'
 import type { View } from './format'
 import { STAGE_ROWS } from './mascot'
 
@@ -16,6 +16,7 @@ const GEMINI_SCRIPT = '$HOME/.claude/skills/braves-skills/scripts/gemini-dispatc
 const turns = atom({ plugin: 'braves-panel', key: 'turns' } as const, [] as Turn[])
 const tools = atom({ plugin: 'braves-panel', key: 'tools' } as const, {} as Record<string, number>)
 const branch = atom({ plugin: 'braves-panel', key: 'branch' } as const, '')
+const pull = atom({ plugin: 'braves-panel', key: 'pull' } as const, null as Pull | null)
 const now = atom({ plugin: 'braves-panel', key: 'now' } as const, 0)
 const lang = atom({ plugin: 'braves-panel', key: 'lang' } as const, 'es' as Lang)
 const account = atom({ plugin: 'braves-panel', key: 'account' } as const, null as Account | null)
@@ -49,6 +50,28 @@ async function refreshAccount($: EngineInterface) {
 async function refreshBranch($: EngineInterface) {
   const r = await $.process.run(['git', 'branch', '--show-current'], { cwd: await $.session.cwd(), timeoutMs: 2000 })
   await update($, branch, () => (r.exitCode === 0 ? r.stdout.trim() || 'HEAD' : ''))
+}
+
+// Needs gh and the network. A failure other than "no PR" keeps the last answer.
+async function refreshPull($: EngineInterface) {
+  const r = await $.process.run(['gh', 'pr', 'view', '--json', 'number,state,mergeable,statusCheckRollup'], { cwd: await $.session.cwd(), timeoutMs: 10000 })
+  if (r.exitCode !== 0 && !/no pull requests/i.test(r.stderr)) return
+  const next = r.exitCode === 0 ? parsePull(r.stdout) : null
+  const prev = await read($, pull)
+  if (JSON.stringify(prev) === JSON.stringify(next)) return
+  await update($, pull, () => next)
+  // Only the checks finishing is news, not the state it was already in.
+  if (!next || prev?.number !== next.number || prev.state !== 'wait') return
+  if (next.state === 'ok') say($, 'tests-pass'), tell($, 'green', `#${next.number}`)
+  if (next.state === 'bad') say($, 'facepalm'), tell($, 'red', `#${next.number}`)
+}
+
+// The title of the commit just made, for a message that came from a file or a heredoc.
+async function lastCommitTitle($: EngineInterface) {
+  const r = await $.process.run(['git', 'log', '-1', '--format=%ct %s'], { cwd: await $.session.cwd(), timeoutMs: 2000 })
+  const [, at, title] = /^(\d+) (.*)/.exec(r.stdout) ?? []
+  // An older commit means this one landed in another folder.
+  return at && Date.now() / 1000 - Number(at) < 60 ? title ?? '' : ''
 }
 
 async function refreshCrowd($: EngineInterface) {
@@ -102,6 +125,9 @@ export const register: Register = on => {
     $.clock.every(30000, () => void update($, now, () => Date.now()))
     // A local shell call every 3 s, same cadence class as bravesline's refreshInterval; no tokens.
     $.clock.every(3000, () => void refreshGemini($))
+    // Bravesline asks as often; a finished turn does not, the checks run on their own time.
+    void refreshPull($).catch(() => {})
+    $.clock.every(60000, () => void refreshPull($).catch(() => {}))
     $.clock.every(2000, () => void refreshCrowd($))
     motion.still = (await $.settings.read()).prefersReducedMotion === true
     // The first session ever (no marker yet): the mascot meets you shyly instead of waving.
@@ -179,7 +205,7 @@ export const register: Register = on => {
     else if (e.tool === 'Bash') {
       // ponytail: reads the command text; a commit or a merge/release that went through.
       if (/\bgh (pr merge|release create)\b/.test(e.command)) say($, 'confetti'), tell($, 'ship')
-      else if (/\bgit commit\b/.test(e.command)) say($, 'excited'), tell($, 'commit', commitTitle(e.command))
+      else if (/\bgit commit\b/.test(e.command)) say($, 'excited'), tell($, 'commit', commitTitle(e.command) || (await lastCommitTitle($)))
       else if (/\bgit push\b/.test(e.command)) say($, 'push')
     }
     return r
@@ -237,8 +263,8 @@ export const register: Register = on => {
     // Client and Raster are the terminal's; elsewhere the panel has nothing to draw with.
     if (!('Client' in ui)) return <Box />
     const { Client } = ui
-    const [usage, list, used, br, at, gem, lg, headlines, demo, agents, open] = await Promise.all([
-      $.session.usage(), read($, turns), read($, tools), read($, branch), read($, now), read($, gemini), read($, lang), read($, news), read($, sprint), read($, crowd), read($, tasks),
+    const [usage, list, used, br, pr, at, gem, lg, headlines, demo, agents, open] = await Promise.all([
+      $.session.usage(), read($, turns), read($, tools), read($, branch), read($, pull), read($, now), read($, gemini), read($, lang), read($, news), read($, sprint), read($, crowd), read($, tasks),
     ])
     const [acct, model, version, cwd, working, next] = await Promise.all([
       read($, account), $.session.model(), $.session.version(), $.session.cwd(), read($, isWorking), read($, cue),
@@ -263,6 +289,7 @@ export const register: Register = on => {
       cwd: tildePath(cwd, acct?.home ?? ''),
       time: fmtDuration(t - usage.startedAt),
       branch: br,
+      pull: pr,
       last: list.at(-1) ?? null,
       prev: list.slice(-4, -1).reverse(),
       ctx: ctx === undefined ? null : { percent: ctx, tokens: usage.context.tokens ?? 0, window: usage.context.window },
@@ -278,7 +305,7 @@ export const register: Register = on => {
       gemini: gem,
       tools: Object.entries(used).sort((a, b) => b[1] - a[1]),
       // The data above the tools takes 28 rows (36 with Gemini); the footer, the stage, its floor and the ticker (with news).
-      room: Math.max(1, rows - (gem ? 36 : 28) - STAGE_ROWS - (fresh.length ? 2 : 1)),
+      room: Math.max(1, rows - (gem ? 36 : 28) - (pr ? 1 : 0) - STAGE_ROWS - (fresh.length ? 2 : 1)),
       news: fresh,
     }
 
