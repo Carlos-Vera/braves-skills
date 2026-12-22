@@ -35,7 +35,7 @@ already shown you:
    screen, read the surrounding lines, and check for near-identical
    matches — two buttons with the same label is the normal case, and the
    prompt has to name which one dies and which one stays.
-3. **Commit the checkpoint** (below) before Gemini touches anything.
+3. **Take a snapshot** (below) before Gemini touches anything.
 4. **Clear the shell work** — install the packages and components the task
    will need. Gemini writes files; it cannot run commands.
 5. **Ask which model** — the one question the user always gets (see
@@ -48,25 +48,29 @@ already shown you:
 A screenshot with an arrow on it is a complete brief. Turn it into the
 prompt yourself.
 
-## Checkpoint before dispatching
+## Snapshot before dispatching
 
-You commit, Gemini never does. Commit the working tree yourself first, so
-the dispatch has a floor to stand on:
+Record the working tree before Gemini touches it, and keep the id it prints:
 
 ```bash
-git add -A && git commit -m "chore: checkpoint before delegating to Gemini"
+sh "${CLAUDE_SKILL_DIR}/../../scripts/gemini-dispatch.sh" --snapshot "<dir>"
 ```
 
-Local only — never push, and never on the user's behalf to a remote. If
-the tree is already clean, HEAD is the checkpoint; note the sha either way.
+It makes no commit and leaves the index and branch alone, so it needs no
+permission and sweeps nobody's files into the history. Take a second one
+after the dispatch: `git diff <before> <after>` is what changed in between,
+new files included. If someone else edits the repo meanwhile, their changes
+show up there too.
 
-That commit is what makes the rest work: `git diff HEAD` afterwards is
-exactly Gemini's work and nothing else, even when someone else is editing
-the same repo. And undoing a bad dispatch is `git reset --hard <sha>`
-instead of reconstructing what was there.
+To undo a bad dispatch, first list what it changed with
+`git diff --name-status <before> <after>`. Bring back the modified and
+deleted files with `git restore --source=<before> --worktree -- <files>` and
+remove the ones it added. Name the files; never `git reset --hard`, which
+also drops the user's uncommitted work.
 
 Tell Gemini in the prompt: **do not commit, do not push, leave the changes
-in the working tree.** Its job ends at the edit.
+in the working tree.** Committing the result follows `commits_by_claude`,
+through `braves-ship`.
 
 ## Clear the shell work before dispatching
 
@@ -391,9 +395,8 @@ resume with `-c` and the same `GEMINI_MODEL`. Ask the user only when the
 answer is genuinely theirs to give. A prompt that keeps drawing questions
 was missing context, so put that context into the next brief up front.
 
-1. `git diff HEAD` — against your checkpoint, so what you read is Gemini's
-   work alone. `git status` too: anything outside the named files is a
-   finding, not a detail.
+1. Take the second snapshot and read `git diff <before> <after>`. Anything
+   outside the named files is a finding, not a detail.
 2. Read it as a reviewer, not as a receipt. Orphaned imports, a stray
    `console.log`, scope it invented, a second occurrence it hit by mistake.
 3. Run the project's lint/tests/build.
@@ -402,7 +405,7 @@ was missing context, so put that context into the next brief up front.
    removed, what it actually did. Paste the diff only when it is short
    enough to read in the chat (a handful of lines) or when the user asks
    for it; a wall of diff is not a report. If it went wrong, say so plainly
-   and offer the `git reset --hard <checkpoint>`.
+   and offer to restore the snapshot.
 5. Broken or off-scope? Feed it back with `-c`, don't fix it by hand — that
    defeats the delegation.
 
@@ -443,9 +446,9 @@ changing a skill.
   verify.
 - Calling `agy -c` directly → you may be resuming another project's
   conversation. Go through the wrapper.
-- Dispatching without the checkpoint → when the diff comes out wrong you
-  have nothing to reset to, and someone else's uncommitted work is now
-  tangled with Gemini's.
+- Dispatching without the snapshot → when the diff comes out wrong you
+  have nothing to restore, and the user's uncommitted work is now tangled
+  with Gemini's.
 - Letting Gemini commit or push → it commits, you review. A commit it made
   is one you have not read yet.
 - Dispatching a mixed frontend/backend task whole: split it, the backend
