@@ -1,4 +1,4 @@
-import type { Account, Gemini, Lang, News, Turn } from '../types'
+import type { Account, Gemini, Lang, News, Pull, Turn } from '../types'
 
 // Pure helpers shared by the hooks module and the panel's drawing module.
 export const LABEL = 15
@@ -9,7 +9,7 @@ export const LABELS = {
   es: {
     session: 'SESIÓN', time: 'Tiempo', branch: 'Rama', noGit: 'Sin Git',
     tokens: 'TOKENS', lastPrompt: 'Último pedido', prompt: 'Pedido', prompts: 'pedidos',
-    waitAnswer: 'esperando la primera respuesta', waitResponse: 'esperando la primera respuesta',
+    waitAnswer: 'sin respuestas aún', waitResponse: 'sin respuestas aún',
     context: 'CONTEXTO', used: 'Usado', tokensRow: 'Tokens',
     totals: 'TOTALES', sessionRow: 'Sesión', last5h: 'Últimas 5h', last7d: 'Últimos 7d',
     cost: 'COSTO', billing: 'Facturación', subscription: 'Suscripción', detecting: 'detectando…',
@@ -17,12 +17,12 @@ export const LABELS = {
     quiet: 'en silencio', model: 'Modelo', step: 'Paso', doing: 'Haciendo', elapsed: 'Tiempo', contextRow: 'Contexto',
     tools: 'HERRAMIENTAS', calls: 'usos', none: 'ninguna todavía',
     opened: 'Panel de Braves abierto.', closed: 'Panel de Braves cerrado.',
-    plan: 'Plan listo para revisar', failed: 'falló', denied: 'denegado', commit: 'Commit', ship: 'Merge / release publicado', sprintDemo: 'Trotando 80 s por los cuatro paisajes.', peek: 'Se asoma por el borde.', sit: 'Se sienta en la orilla.', lift: 'Se asoma a revisar el código.', scratch: 'Se rasca la cabeza.', sleep: 'Se va a una esquina a dormir.', neo: 'Golpe arriba y onda expansiva.', shy: 'Se asoma tímido, como el primer día.', morning: 'Se despierta y se estira.', helper: 'Silba y sale corriendo un ayudante.', spin: 'Da vueltas hasta marearse.', 'tests-pass': 'Pulgar arriba: tests en verde.', push: 'Lanza un avioncito de papel.', scared: 'Se tapa los ojos.', search: 'Saca la lupa.', pet: 'Se sonroja.', party: 'Gorro de fiesta y confeti.', dance: 'Baila con lentes.', birthday: 'Pastel de aniversario.', smoke: 'Echa humo y se cae.', notes: 'Toma notas del plan.', read: 'Se acerca a leer.', box: 'Le cae una caja encima.', stare: 'Te sostiene la mirada.', coffee: 'Un café nocturno.', fish: 'Se pone a pescar.', sneeze: 'Estornuda.',
+    plan: 'Plan listo para revisar', failed: 'falló', denied: 'denegado', commit: 'Commit', ship: 'Merge / release publicado', green: 'checks en verde', red: 'checks en rojo', prOk: 'checks en verde', prWait: 'checks en curso', prBad: 'checks en rojo', prConflict: 'con conflictos', prNone: 'sin checks', sprintDemo: 'Trotando 80 s por los cuatro paisajes.', peek: 'Se asoma por el borde.', sit: 'Se sienta en la orilla.', lift: 'Se asoma a revisar el código.', scratch: 'Se rasca la cabeza.', sleep: 'Se va a una esquina a dormir.', neo: 'Golpe arriba y onda expansiva.', shy: 'Se asoma tímido, como el primer día.', morning: 'Se despierta y se estira.', helper: 'Silba y sale corriendo un ayudante.', spin: 'Da vueltas hasta marearse.', 'tests-pass': 'Pulgar arriba: tests en verde.', push: 'Lanza un avioncito de papel.', scared: 'Se tapa los ojos.', search: 'Saca la lupa.', pet: 'Se sonroja.', party: 'Gorro de fiesta y confeti.', dance: 'Baila con lentes.', birthday: 'Pastel de aniversario.', smoke: 'Echa humo y se cae.', notes: 'Toma notas del plan.', read: 'Se acerca a leer.', box: 'Le cae una caja encima.', stare: 'Te sostiene la mirada.', coffee: 'Un café nocturno.', fish: 'Se pone a pescar.', sneeze: 'Estornuda.',
   },
   en: {
     session: 'SESSION', time: 'Time', branch: 'Branch', noGit: 'No Git',
     tokens: 'TOKENS', lastPrompt: 'Last prompt', prompt: 'Prompt', prompts: 'prompts',
-    waitAnswer: 'waiting for the first answer', waitResponse: 'waiting for the first response',
+    waitAnswer: 'no answers yet', waitResponse: 'no answers yet',
     context: 'CONTEXT', used: 'Used', tokensRow: 'Tokens',
     totals: 'TOTALS', sessionRow: 'Session', last5h: 'Last 5h', last7d: 'Last 7d',
     cost: 'COST', billing: 'Billing', subscription: 'Subscription', detecting: 'detecting…',
@@ -30,7 +30,7 @@ export const LABELS = {
     quiet: 'quiet', model: 'Model', step: 'Step', doing: 'Doing', elapsed: 'Elapsed', contextRow: 'Context',
     tools: 'TOOLS', calls: 'calls', none: 'none yet',
     opened: 'Braves panel opened.', closed: 'Braves panel closed.',
-    plan: 'Plan ready to review', failed: 'failed', denied: 'denied', commit: 'Commit', ship: 'Merge / release shipped', sprintDemo: 'Jogging 80 s through the four backdrops.', peek: 'Peeking past the edge.', sit: 'Sitting at the edge.', lift: 'Peeking into the code.', scratch: 'Scratching its head.', sleep: 'Off to a corner to sleep.', neo: 'A punch up and a shockwave.', shy: 'Peeking in shyly, like on day one.', morning: 'Waking up with a stretch.', helper: 'Whistles and a helper runs off.', spin: 'Spinning until it gets dizzy.', 'tests-pass': 'Thumbs up: tests are green.', push: 'Throws a paper plane.', scared: 'Covers its eyes.', search: 'Out comes the magnifying glass.', pet: 'Blushes.', party: 'Party hat and confetti.', dance: 'Dances in its sunglasses.', birthday: 'Anniversary cake.', smoke: 'Fumes and falls over.', notes: 'Takes notes on the plan.', read: 'Leans in to read.', box: 'A box lands on it.', stare: 'Holds your gaze.', coffee: 'A late-night coffee.', fish: 'Goes fishing.', sneeze: 'Sneezes.',
+    plan: 'Plan ready to review', failed: 'failed', denied: 'denied', commit: 'Commit', ship: 'Merge / release shipped', green: 'checks passed', red: 'checks failed', prOk: 'checks passed', prWait: 'checks running', prBad: 'checks failed', prConflict: 'has conflicts', prNone: 'no checks', sprintDemo: 'Jogging 80 s through the four backdrops.', peek: 'Peeking past the edge.', sit: 'Sitting at the edge.', lift: 'Peeking into the code.', scratch: 'Scratching its head.', sleep: 'Off to a corner to sleep.', neo: 'A punch up and a shockwave.', shy: 'Peeking in shyly, like on day one.', morning: 'Waking up with a stretch.', helper: 'Whistles and a helper runs off.', spin: 'Spinning until it gets dizzy.', 'tests-pass': 'Thumbs up: tests are green.', push: 'Throws a paper plane.', scared: 'Covers its eyes.', search: 'Out comes the magnifying glass.', pet: 'Blushes.', party: 'Party hat and confetti.', dance: 'Dances in its sunglasses.', birthday: 'Anniversary cake.', smoke: 'Fumes and falls over.', notes: 'Takes notes on the plan.', read: 'Leans in to read.', box: 'A box lands on it.', stare: 'Holds your gaze.', coffee: 'A late-night coffee.', fish: 'Goes fishing.', sneeze: 'Sneezes.',
   },
 } satisfies Record<Lang, Record<string, string>>
 
@@ -43,7 +43,8 @@ export const fmtTokens = (n: number) =>
 
 export const fmtDuration = (ms: number) => {
   const min = Math.max(0, Math.floor(ms / 60000))
-  return min >= 60 ? `${Math.floor(min / 60)}h ${min % 60}m` : `${min}m`
+  const h = Math.floor(min / 60)
+  return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h > 0 ? `${h}h ${min % 60}m` : `${min}m`
 }
 
 export const bar = (pct: number, cells = 12) => {
@@ -85,6 +86,22 @@ export const parseGemini = (raw: string): Gemini | null => {
   return { isSlow: state === 'slow', pct: pct === '' ? null : Number(pct), model, step, doing, elapsed, tokens }
 }
 
+/** Reads `gh pr view --json number,state,mergeable,statusCheckRollup`; null when there is no open PR. */
+export const parsePull = (json: string): Pull | null => {
+  try {
+    const p = JSON.parse(json) as { number: number; state: string; mergeable?: string; statusCheckRollup?: { conclusion?: string; state?: string }[] }
+    if (p.state !== 'OPEN') return null
+    if (p.mergeable === 'CONFLICTING') return { number: p.number, state: 'conflict' }
+    const results = (p.statusCheckRollup ?? []).map(c => `${c.conclusion ?? ''}${c.state ?? ''}`)
+    const state = results.some(x => /FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED/.test(x)) ? 'bad'
+      : results.some(x => !/SUCCESS|NEUTRAL|SKIPPED/.test(x)) ? 'wait'
+      : results.length > 0 ? 'ok' : 'none'
+    return { number: p.number, state }
+  } catch {
+    return null
+  }
+}
+
 export const untilReset = (iso: string | undefined, at: number) =>
   iso ? ` ↺ ${fmtDuration(Date.parse(iso) - at)}` : ''
 
@@ -109,6 +126,7 @@ export type View = {
   cwd: string
   time: string
   branch: string
+  pull: Pull | null
   last: Turn | null
   prev: Turn[]
   ctx: { percent: number; tokens: number; window: number } | null

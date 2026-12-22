@@ -2,8 +2,8 @@ import type { ClientModule, RenderChildren } from 'claude-code'
 
 import { BRAND, GEMINI_COLOR, LABEL, LABELS, bar, colorFor, fmtTokens, marquee } from './format'
 import type { Run, View } from './format'
-import type { News, Turn } from '../types'
-import { ACTS, HAT, MINI, PACK, STAGE_COLUMNS, STAGE_ROWS, TICK_MS, toRuns, workAt, zoomed } from './mascot'
+import type { News, Pull, Turn } from '../types'
+import { ACTS, MINI, PACK, STAGE_COLUMNS, STAGE_ROWS, TICK_MS, hatFor, toRuns, workAt, zoomed } from './mascot'
 import type { Beat, Pose, Scene } from './mascot'
 import { PALETTE } from './sprites'
 import { BACKDROP_ORDER, backdrop, ground as groundRow } from './scenery'
@@ -456,15 +456,17 @@ const Panel: ClientModule<View, State> = (view, surface) => {
     const paint = (col: number, ch: string, color: string) => {
       if (ch !== ' ' && col >= 0 && col < across) row[col] = { ch, color, bg: row[col]!.bg }
     }
-    // Standing on its own (not at the laptop, not lying or sitting): the backpack and the December hat,
-    // only where its own sprite leaves the cell blank.
+    // Upright (not lying or sitting) it wears the December hat, at the laptop too; the backpack only
+    // standing on its own. Both only where its own sprite leaves the cell blank.
     const pose = surface.state?.pose ?? 'default'
-    const standing = surface.state?.work === undefined && !/^(lie|sit|lean|meditate)/.test(pose)
+    const atWork = surface.state?.work !== undefined
+    const upright = atWork || !/^(lie|sit|lean|meditate)/.test(pose)
+    const standing = upright && !atWork
     const ctx = view.ctx?.percent ?? 0
     const pack = ctx >= HEAVY && standing ? PACK[ctx >= 80 ? 2 : ctx >= 65 ? 1 : 0]![r - 1] : undefined
     const behind = leftward ? STAGE_COLUMNS - 1 : 0
     if (pack && cells[behind]?.ch === ' ') paint(x + behind, pack, PALETTE[3])
-    if (r === 0 && standing && new Date().getMonth() === 11) [...HAT].forEach((ch, i) => {
+    if (r === 0 && upright && new Date().getMonth() === 11) [...hatFor(sprite[1]!.map(run => run.text).join(''))].forEach((ch, i) => {
       if (cells[2 + i]?.ch === ' ') paint(x + 2 + i, ch, ch === '•' ? PALETTE[2] : PALETTE[4])
     })
     // The helper runs along the bottom two rows; the paper plane glides over the top three.
@@ -482,6 +484,8 @@ const Panel: ClientModule<View, State> = (view, surface) => {
     plan: { text: `✦ ${L.plan}`, color: 'suggestion' },
     error: { text: `✗ ${n.detail} ${L.failed}`, color: 'error' },
     deny: { text: `⊘ ${n.detail} ${L.denied}`, color: 'warning' },
+    green: { text: `✓ PR ${n.detail} ${L.green}`, color: 'success' },
+    red: { text: `✗ PR ${n.detail} ${L.red}`, color: 'error' },
     commit: { text: `● ${L.commit}${n.detail ? `: ${n.detail}` : ''}`, color: 'success' },
     ship: { text: `★ ${L.ship}`, color: 'success' },
     gemini: { text: `✦ Gemini: ${n.detail}`, color: GEMINI_COLOR },
@@ -496,6 +500,13 @@ const Panel: ClientModule<View, State> = (view, surface) => {
   const Gauge = (pct: number, warn?: number, crit?: number, cells?: number) => (
     <Text><Text color={colorFor(pct, warn, crit)}>{bar(pct, cells)}</Text> <Text bold>{pct}%</Text></Text>
   )
+  const Pr = (p: Pull) => {
+    const [mark, text, color] = {
+      ok: ['✓', L.prOk, 'success'], wait: ['…', L.prWait, 'warning'], bad: ['✗', L.prBad, 'error'],
+      conflict: ['✗', L.prConflict, 'error'], none: ['·', L.prNone, undefined],
+    }[p.state] as [string, string, string | undefined]
+    return <Text><Text bold>#{p.number}</Text> <Text color={color}>{mark} {text}</Text></Text>
+  }
   // The data as one line per element, so the wave can show one view above it and another below.
   const rowsOf = (v: View): RenderChildren[] => {
     const out: RenderChildren[] = [
@@ -510,6 +521,7 @@ const Panel: ClientModule<View, State> = (view, surface) => {
     section('◷', L.session, BRAND, [
       Row(L.time, <Text bold>{v.time}</Text>),
       Row(L.branch, <Text color="suggestion">⎇ {v.branch || L.noGit}</Text>),
+      v.pull !== null && Row('PR', Pr(v.pull)),
     ])
     section('⇅', L.tokens, BRAND, [
       Row(L.lastPrompt, v.last ? InOut(v.last) : <Text dimColor>{L.waitAnswer}</Text>),
@@ -545,14 +557,14 @@ const Panel: ClientModule<View, State> = (view, surface) => {
   }
 
   // Neo: while Claude works the data holds still; when the turn ends a line rises from the stage and
-  // rewrites it, the old view above the line, the new one below (Gemini stays live throughout).
+  // rewrites it, the old view above the line, the new one below (Gemini and the PR stay live throughout).
   const wave = surface.state?.wave ?? -1
   // Held from the turn's start until the wave has gone (a turn that just ended, or a wave on its way).
   const holding = view.working || !!surface.state?.wasWorking || !!surface.state?.waveAt
   if (view.working) frozen ??= lastIdle ?? view
   else if (!holding) (frozen = undefined), (lastIdle = view)
   const fresh = rowsOf(view)
-  const stale = holding ? rowsOf({ ...(frozen ?? view), gemini: view.gemini }) : fresh
+  const stale = holding ? rowsOf({ ...(frozen ?? view), gemini: view.gemini, pull: view.pull }) : fresh
   const footer = STAGE_ROWS + 1 + (ticker.length > 0 ? 1 : 0)
   const line = wave < 0 ? -1 : Math.round(Math.min(fresh.length, surface.rows - footer) * (1 - wave / 1000))
   const body = wave < 0 ? (holding ? stale : fresh) : fresh.map((row, i) =>

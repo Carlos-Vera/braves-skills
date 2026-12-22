@@ -148,8 +148,13 @@ export const MINI = [['▐▛▜▌', '▝▘▝▘'], ['▐▛▜▌', '▘▝�
 // What it carries past half its context: a backpack on its back, a size per band (50, 65, 80%),
 // rows 1 and 2 of the column just behind it.
 export const PACK = [['', '▐'], ['▗', '▐'], ['▟', '█']] as const
-// December: a red hat on its head (row 0, columns 2 to 6) and a white bobble at column 7.
+// December: a red hat on its head (row 0, columns 2 to 6) and a white bobble at column 7. Side on at
+// the laptop the head is narrower and starts at column 3, and the bobble hangs behind it.
 export const HAT = '▗▄▄▄▖•'
+const HAT_SIDE = '•▗▄▄▄▖'
+
+/** The hat's cells over a sprite, given its face row; always from column 2. */
+export const hatFor = (face: string) => (face.startsWith('   ') ? HAT_SIDE : HAT)
 
 // ponytail: the editor gives each cell one color, but the frame of the sunglasses is black over the
 // teal face, so the glasses row is painted here, like Clawd's: a bar along the top of the eye row,

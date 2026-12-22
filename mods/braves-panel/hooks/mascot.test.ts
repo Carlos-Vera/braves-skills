@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { ACTS, KNEEL, LOOK, MINI, MORE, SCENES, STAGE_COLUMNS, STAGE_ROWS, mirror, toRuns, workAt, zoomed } from './mascot'
+import { ACTS, KNEEL, LOOK, MINI, MORE, SCENES, STAGE_COLUMNS, STAGE_ROWS, hatFor, mirror, toRuns, workAt, zoomed } from './mascot'
 import type { Pose } from './mascot'
 import { PALETTE, SEQUENCES, SPRITES } from './sprites'
 
@@ -113,4 +113,14 @@ test('the poses drawn in code are 9 cells wide on the 4-row stage, ink matching;
     rows.forEach((r, i) => (expect([...r].length).toBe(STAGE_COLUMNS), expect(ink[i]!.length).toBe(STAGE_COLUMNS)))
   }
   for (const frame of MINI) expect(frame.every(r => [...r].length === 4)).toBe(true)
+})
+
+test('at work the hat sits over the head, side on or facing out', () => {
+  for (const [name] of [...SCENES.laptop, ...SCENES.desktop]) {
+    const face = [...SPRITES[name].rows[1]!]
+    const hat = [...hatFor(face.join(''))]
+    // Every red cell has the head under it.
+    hat.forEach((ch, i) => ch !== '•' && expect(face[2 + i]).not.toBe(' '))
+  }
+  expect(hatFor(SPRITES['work-0'].rows[1]!)).not.toBe(hatFor(SPRITES['work-4'].rows[1]!))
 })

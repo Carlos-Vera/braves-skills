@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 
-import { bar, colorFor, fmtDuration, fmtTokens, accountOf, commitTitle, langOf, marquee, tildePath, parseGemini, planOf } from './format'
+import { bar, colorFor, fmtDuration, fmtTokens, accountOf, commitTitle, langOf, marquee, tildePath, parseGemini, parsePull, planOf } from './format'
 
 test('formats the panel figures', () => {
   expect(fmtTokens(950)).toBe('950')
@@ -9,6 +9,7 @@ test('formats the panel figures', () => {
   expect(fmtTokens(1_200_000)).toBe('1.2M')
   expect(fmtDuration(59_000)).toBe('0m')
   expect(fmtDuration(125 * 60_000)).toBe('2h 5m')
+  expect(fmtDuration(83 * 3600_000 + 60_000)).toBe('3d 11h')
   expect(bar(50, 10)).toBe('▰▰▰▰▰▱▱▱▱▱')
   expect(bar(150, 4)).toBe('▰▰▰▰')
 })
@@ -62,4 +63,16 @@ test('reads the commit title from -m and its combined flags', () => {
   expect(commitTitle("git add . && git commit -qm 'fix: b' && git log")).toBe('fix: b')
   expect(commitTitle('git commit -am "chore: c"')).toBe('chore: c')
   expect(commitTitle('git commit -F msg.txt')).toBe('')
+})
+
+test('reads the open pull request and what its checks say', () => {
+  const pr = (extra: object) => parsePull(JSON.stringify({ number: 50, state: 'OPEN', mergeable: 'MERGEABLE', statusCheckRollup: [], ...extra }))
+  const ok = { conclusion: 'SUCCESS' }
+  expect(pr({})).toEqual({ number: 50, state: 'none' })
+  expect(pr({ statusCheckRollup: [ok, { conclusion: 'NEUTRAL' }, { state: 'SUCCESS' }] })?.state).toBe('ok')
+  expect(pr({ statusCheckRollup: [ok, { conclusion: '' }] })?.state).toBe('wait')
+  expect(pr({ statusCheckRollup: [{ conclusion: '' }, { conclusion: 'FAILURE' }] })?.state).toBe('bad')
+  expect(pr({ mergeable: 'CONFLICTING', statusCheckRollup: [ok] })?.state).toBe('conflict')
+  expect(pr({ state: 'MERGED' })).toBe(null)
+  expect(parsePull('')).toBe(null)
 })

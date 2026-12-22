@@ -2,6 +2,9 @@ export type Lang = 'es' | 'en'
 
 export type Account = { isSubscription: boolean; plan: string; home: string }
 
+// The current branch's open pull request; `none` is a PR without checks.
+export type Pull = { number: number; state: 'ok' | 'wait' | 'bad' | 'conflict' | 'none' }
+
 export type Turn = { input: number; output: number }
 
 export type Gemini = {
@@ -15,7 +18,7 @@ export type Gemini = {
 }
 
 // One headline of the ticker under the mascot's floor.
-export type News = { kind: 'ask' | 'plan' | 'error' | 'deny' | 'commit' | 'ship' | 'gemini'; detail: string; at: number }
+export type News = { kind: 'ask' | 'plan' | 'error' | 'deny' | 'commit' | 'ship' | 'gemini' | 'green' | 'red'; detail: string; at: number }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -23,6 +26,7 @@ declare module 'claude-code' {
       turns: Turn[]
       tools: Record<string, number>
       branch: string
+      pull: Pull | null
       now: number
       isOpen: boolean
       news: News[]
