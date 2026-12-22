@@ -157,13 +157,24 @@ if [ "$MODE" = "snapshot" ]; then
     echo "ERROR: the repository root is the home folder; not taking a snapshot of it" >&2
     exit 1
   fi
-  SNAP=$(mktemp -d)
+  # Inside the git dir, so `add -A` can never capture its own scratch files.
+  SNAP=$(mktemp -d "$(git -C "$TOP" rev-parse --absolute-git-dir)/braves-snap.XXXXXX")
   trap 'rm -rf "$SNAP"' EXIT
   INDEX=$(git -C "$TOP" rev-parse --git-path index)
   case "$INDEX" in /*) ;; *) INDEX="$TOP/$INDEX" ;; esac
   if [ -f "$INDEX" ]; then cp "$INDEX" "$SNAP/index"; fi
   GIT_INDEX_FILE="$SNAP/index" git -C "$TOP" add -A
-  GIT_INDEX_FILE="$SNAP/index" git -C "$TOP" write-tree
+  TREE=$(GIT_INDEX_FILE="$SNAP/index" git -C "$TOP" write-tree)
+  # A bare tree is unreachable and git gc may drop it, taking the only copy of
+  # an uncommitted draft with it. Hold it under a ref for 30 days.
+  NOW=$(date +%s)
+  git -C "$TOP" update-ref "refs/braves/snapshots/$NOW-$TREE" "$TREE"
+  git -C "$TOP" for-each-ref --format='%(refname)' refs/braves/snapshots/ |
+    while read -r REF; do
+      TAKEN=${REF##*/}; TAKEN=${TAKEN%%-*}
+      if [ $(( NOW - TAKEN )) -gt 2592000 ]; then git -C "$TOP" update-ref -d "$REF"; fi
+    done
+  printf '%s\n' "$TREE"
   exit 0
 fi
 

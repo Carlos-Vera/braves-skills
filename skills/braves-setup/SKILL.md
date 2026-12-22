@@ -95,12 +95,10 @@ question, not before. In those files, `<skill-dir>` stands for
       with their percentage, then wire it to the statusline following
       `${CLAUDE_SKILL_DIR}/references/context-checkpoint.md`. Unwired, it
       never fires. Never overwrite a statusline the user already has.
-11. **MCP servers** — offer the curated set (multi-select, none
-    pre-selected): Perplexity (AI web search), Firecrawl (websites to
-    markdown), Chrome DevTools (frontend debugging), Playwright (browser
-    automation), Codebase memory (code knowledge graph), n8n (workflows),
-    Context7 (library docs). For each one selected, follow
-    `${CLAUDE_SKILL_DIR}/references/mcps.md` for its key and install command.
+11. **MCP servers** — read `${CLAUDE_SKILL_DIR}/references/mcps.md` and offer
+    every server it lists, adopted ones included (multi-select, none
+    pre-selected). For each one selected, follow the same file for its key
+    and install command.
     **Never ask the user to paste an API key into the chat**: install with
     `PASTE_YOUR_KEY_HERE` and point them to the spot in `~/.claude.json`
     where they paste it themselves. Save the names in `"mcps": [...]`.

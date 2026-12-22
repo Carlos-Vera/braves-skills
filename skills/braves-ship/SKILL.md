@@ -35,8 +35,9 @@ In order, using the project's commands:
    node_modules).
 4. If scope changed relative to the plan/docs, update `PLAN.md`/docs in
    the same commit or say why not.
-5. If no fresh-context review ran on this branch (e.g. via braves-fix),
-   the main session runs `/braves-audit diff` before opening the PR (its
+5. If no fresh-context review covers the branch's current diff (none ran, or
+   code changed after the last one, beyond fixing its findings), the main
+   session runs `/braves-audit diff` before opening the PR (its
    reviewers are the fresh context, never the agent that wrote the change). Confirmed blocking findings stop the ship.
 
 Pre-flight red = no commit. Fix first (braves-fix if it's a bug).
