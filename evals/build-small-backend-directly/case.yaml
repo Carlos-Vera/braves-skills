@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: build-small-backend-directly
+context:
+  scaffold_script: setup.sh

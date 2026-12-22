@@ -13,6 +13,18 @@ Usa [Conventional Commits](https://www.conventionalcommits.org/):
 La coautoría de IA (`Co-Authored-By: Claude`) es opcional; si la pones, va
 sola en el último párrafo del mensaje.
 
+## Evals
+
+`evals/` comprueba que las skills se disparan cuando toca y se comportan como
+dicen. Si cambias una skill que tiene caso, pasa sus evals antes del PR.
+Gastan cuota de tu cuenta y ejecutan comandos en tu máquina, por eso no
+corren en el CI:
+
+```bash
+claude plugin eval . --runs 2 -j 6 --ablation none --scaffold --no-publish \
+  --allow-tools Bash Write Edit            # --case 'setup-*' filtra por nombre
+```
+
 ## Idioma
 
 El contenido de las skills (los prompts que Claude lee) se escribe en

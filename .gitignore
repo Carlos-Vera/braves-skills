@@ -16,3 +16,6 @@ braves-audit-*.md
 # the work — local paths, settled decisions, third parties — and this repo is
 # public.
 CONTEXTO.md
+
+# Eval runs: traces and reports, one folder per run
+evals/results/
