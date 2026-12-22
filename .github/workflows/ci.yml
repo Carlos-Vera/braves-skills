@@ -53,6 +53,10 @@ jobs:
             printf '%s\n' "$fm" | grep -q '^description:' || { echo "::error file=$f::frontmatter has no description"; exit 1; }
           done
 
+      # The check above only greps for keys, so invalid YAML used to pass.
+      - name: Skill and agent frontmatter parses as YAML
+        run: ruby tests/frontmatter.rb
+
       - name: Hook behaviour tests
         run: sh tests/hooks.sh
 
