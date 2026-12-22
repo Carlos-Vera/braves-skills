@@ -209,6 +209,7 @@ most severe first, each in this shape, labels in the user's language:
 
 ```markdown
 **MEDIUM · Correctness · Quick fix**
+
 `path/to/file.ts:42`
 
 **Check there is something to save before asking.**
