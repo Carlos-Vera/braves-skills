@@ -56,6 +56,8 @@ BRAVES SKILLS — BravesLab toolbox (full lifecycle)
                   notebook.
  /braves-notebook Full Gemini Notebook API (podcasts, reports, quizzes,
                   sources, downloads).
+ /braves-update   Checks for a newer toolbox version and updates it and its
+                  mods.
  /braves-help     This table.
 ```
 
@@ -68,8 +70,8 @@ BRAVES SKILLS — BravesLab toolbox (full lifecycle)
                          agents.
  codebase-memory         Structural code queries via the
                          codebase-memory-mcp graph.
- delegate-by-default     Orchestrator mode: dispatch subagents instead of
-                         working inline.
+ delegate-by-default     When a task is worth splitting across subagents,
+                         and which model each one gets.
  caveman                 Ultra-compressed replies: strips filler, keeps
                          every technical detail, spends far fewer tokens.
  humanizar               BravesLab brand voice for Spanish copy.

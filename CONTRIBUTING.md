@@ -10,8 +10,8 @@ caja de herramientas consistente y fácil de mantener.
 Usa [Conventional Commits](https://www.conventionalcommits.org/):
 `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, etc.
 
-No agregues líneas de atribución de IA (p. ej. `Co-Authored-By: Claude`) a
-los mensajes de commit.
+La coautoría de IA (`Co-Authored-By: Claude`) es opcional; si la pones, va
+sola en el último párrafo del mensaje.
 
 ## Idioma
 
@@ -40,7 +40,7 @@ se dispare sin importar en qué idioma escriba el usuario.
 - `master` está protegida: solo el mantenedor (Carlos Vera) commitea
   directo. Todos los demás trabajan en una rama nueva, abren un PR y el
   mantenedor verifica y mergea.
-- Los PRs se mergean con squash. Rama destino: `master`.
+- Los PRs se mergean con rebase, el único método que admite el repo. Rama destino: `master`.
 - Diffs mínimos — nada de refactors de paso mezclados con cambios que no
   vienen al caso.
 - Cada PR mergeado te agrega a la grilla de contribuidores del README y

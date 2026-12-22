@@ -1,15 +1,16 @@
 ---
 name: desarrollo
-description: Use when the user asks to implement, build, or fix code features ("desarrolla"/"implement", "implementa"/"build", "crea la feature"/"create the feature", "programa esto"/"code this", "/desarrollo") and the work should be planned by Claude and executed by delegated agents
+description: Use when the user asks to implement, build, or fix code features ("desarrolla"/"implement", "implementa"/"build", "crea la feature"/"create the feature", "programa esto"/"code this", "/desarrollo") and someone has to pick who writes it (Claude directly, a delegated agent, or Gemini for frontend)
 ---
 
-# Desarrollo — Claude Plans, Executors Execute
+# Desarrollo — Plan, Pick The Executor, Review
 
 ## Principle
 
-Claude plans, delegates execution, and reviews the result. Claude does NOT
-write the task's code — the executor indicated by triage does. Single
-exception: trivial few-line changes in 1 file.
+Claude plans and reviews. Frontend goes to Gemini. Backend work that fits in
+a handful of tool calls Claude writes directly; larger backend work that
+splits into independent pieces goes to the executor in the triage table (see
+`delegate-by-default` for when delegating pays).
 
 ## Flow
 
@@ -21,16 +22,17 @@ exception: trivial few-line changes in 1 file.
 3. **Review**: read the real diff (`git diff`), not the executor's report.
 4. **Verify**: lint/tests/build per the project. Never report "done"
    without evidence.
-5. **Iterate**: feedback to Gemini via `agy --continue`; to Claude
-   subagents via SendMessage.
+5. **Iterate**: feedback to Gemini by re-dispatching through the wrapper
+   with `-c`; to Claude subagents via SendMessage.
 
 ## Triage
 
 | Task | Executor | How |
 |---|---|---|
 | Frontend — UI, views, HTML, CSS, interface JS, components. ALWAYS, no exception | Gemini (the user picks the model) | `agy` (command below) |
-| Simple backend — CRUD, targeted fix, mechanical refactor, tests | `braves-skills:implementer` (sonnet) | Agent tool with `subagent_type: "braves-skills:implementer"` |
-| Complex backend — architecture, critical business logic, migrations, security | `braves-skills:implementer` (sonnet); opus only on escalation (BLOCKED, two failed correction rounds, repeated error), per delegate-by-default | Agent tool with `subagent_type: "braves-skills:implementer"` |
+| Backend that fits in a handful of tool calls | Claude, directly | No dispatch |
+| Larger simple backend — CRUD, mechanical refactor, tests | `braves-skills:implementer` (sonnet) | Agent tool with `subagent_type: "braves-skills:implementer"` |
+| Larger complex backend — architecture, critical business logic, migrations, security | `braves-skills:implementer` (sonnet); opus only on escalation (BLOCKED, two failed correction rounds, repeated error), per delegate-by-default | Agent tool with `subagent_type: "braves-skills:implementer"` |
 
 Mixed task → split it: the frontend part still goes to Gemini.
 
@@ -54,7 +56,7 @@ read it before dispatching anything non-obvious.
 
 - Delegating frontend to a Claude subagent → NO: frontend always goes to
   Gemini.
-- Relative path in `--add-dir` → files end up in the wrong scratch dir.
+- Relative paths in the dispatch → files end up in the wrong scratch dir.
 - Trusting the executor's "I'm done" → the diff and verification are the
   only source of truth.
 - Dispatching without acceptance criteria → the executor improvises scope.

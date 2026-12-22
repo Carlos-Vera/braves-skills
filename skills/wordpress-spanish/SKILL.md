@@ -94,10 +94,10 @@ the rest.
 | Skipping the space before `%s` | Respect the `msgid`'s spacing |
 | `WordPress` → `Wordpress` | always `WordPress` with capital P |
 
-## ⚠️ IMPORTANT — Output after editing the .po
+## Output after editing the .po
 
-**NEVER** show a summary of changes in the console. The diff is already
-visible. Zero text explaining what was changed.
+Say how many strings you translated and list any that need the user's call
+(ambiguous source, term missing from the glossary). Don't repeat the diff.
 
 ## GlotPress context
 

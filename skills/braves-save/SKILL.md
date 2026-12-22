@@ -10,9 +10,10 @@ long-term memory. Recommend running it BEFORE the session reaches ~40% of its
 context window: past that point the summary quality degrades as earlier detail
 gets compacted away.
 
-The `braves-context.sh` hook watches that for you: on every Stop it estimates
-the context used and, once past the configured threshold (40% by default), it
-resumes the turn with a `BRAVES CONTEXT CHECKPOINT` instruction. When that
+The `braves-context.sh` hook watches that for you: on each user prompt it
+reads the context percentage the statusline cached and, once past the
+configured threshold (40% by default), adds a `BRAVES CONTEXT CHECKPOINT`
+instruction to your context. When that
 fires you judge the moment — mid-operation, finish first and stay quiet; at a
 clean boundary, offer the save. It is an offer, never an automatic run: the
 user's explicit yes is still required. A save triggered this way is a

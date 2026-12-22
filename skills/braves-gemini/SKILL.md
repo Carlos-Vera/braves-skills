@@ -224,12 +224,9 @@ not what makes one work.
 
 ## Why it stalls
 
-Every long stall observed so far has the same shape: a `run_command` step
-waiting on a command that never returns. One real 45-minute dispatch ended
-on `pnpm lint && pnpm exec tsc --noEmit && pnpm test` — `pnpm test` is
-vitest in watch mode, so the tool result never arrived and the model was
-never called again. The same run had already started four standalone
-servers and written a screenshot harness of its own.
+Long stalls share one shape: a `run_command` step waiting on a command that
+never returns, such as `pnpm test` when it runs vitest in watch mode. The
+tool result never arrives, so the model is never called again.
 
 The tell is in the numbers: no model calls at all for minutes, while the
 step stays ACTIVE. That is not thinking. Thinking still calls the model.
@@ -249,12 +246,8 @@ rather than by agy:
 - `GEMINI_IDLE` (default 300s) — cuts a dispatch that has stopped taking
   steps, which is what a stall looks like from outside.
 
-The idle cut is the one that matters. That 45-minute run was not agy
-overrunning anything: the dispatch had been given `GEMINI_TIMEOUT=45m` on
-purpose for a big job, and agy honoured it to the second — its poll budget
-is a steady 5 iterations a second, and 13445 polls is exactly 45 minutes.
-The whole 45 minutes went to a stall nobody was watching. With the idle cut
-that run dies after five quiet minutes instead.
+The idle cut is the one that matters: a stall ends after five quiet minutes
+instead of using up the whole timeout.
 
 A killed dispatch leaves its stream on disk either way: `--watch` still
 names the step it died on.
