@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Account, Gemini, Lang, News, Pull, Turn } from '../types'
 
-import { LABELS, NEWS_TTL, accountOf, commitTitle, fmtDuration, langOf, parseGemini, parsePull, planOf, tildePath, untilReset } from './format'
+import { LABELS, NEWS_TTL, accountOf, commitTitle, fmtDuration, langOf, leavesFolder, parseGemini, parsePull, planOf, tildePath, untilReset } from './format'
 import type { View } from './format'
 import { STAGE_ROWS } from './mascot'
 
@@ -47,14 +47,21 @@ async function refreshAccount($: EngineInterface) {
   await update($, account, () => accountOf(auth.stdout, home.stdout))
 }
 
+// The PR belongs to its branch: a new branch drops it, whoever noticed the change.
 async function refreshBranch($: EngineInterface) {
   const r = await $.process.run(['git', 'branch', '--show-current'], { cwd: await $.session.cwd(), timeoutMs: 2000 })
-  await update($, branch, () => (r.exitCode === 0 ? r.stdout.trim() || 'HEAD' : ''))
+  const next = r.exitCode === 0 ? r.stdout.trim() || 'HEAD' : ''
+  if ((await read($, branch)) !== next) await update($, pull, () => null)
+  await update($, branch, () => next)
+  return next
 }
 
 // Needs gh and the network. A failure other than "no PR" keeps the last answer.
 async function refreshPull($: EngineInterface) {
+  const asked = await refreshBranch($)
   const r = await $.process.run(['gh', 'pr', 'view', '--json', 'number,state,mergeable,statusCheckRollup'], { cwd: await $.session.cwd(), timeoutMs: 10000 })
+  // Switched while gh was answering: the answer may be the other branch's.
+  if ((await refreshBranch($)) !== asked) return
   if (r.exitCode !== 0 && !/no pull requests/i.test(r.stderr)) return
   const next = r.exitCode === 0 ? parsePull(r.stdout) : null
   const prev = await read($, pull)
@@ -205,7 +212,7 @@ export const register: Register = on => {
     else if (e.tool === 'Bash') {
       // ponytail: reads the command text; a commit or a merge/release that went through.
       if (/\bgh (pr merge|release create)\b/.test(e.command)) say($, 'confetti'), tell($, 'ship')
-      else if (/\bgit commit\b/.test(e.command)) say($, 'excited'), tell($, 'commit', commitTitle(e.command) || (await lastCommitTitle($)))
+      else if (/\bgit commit\b/.test(e.command)) say($, 'excited'), tell($, 'commit', commitTitle(e.command) || (leavesFolder(e.command) ? '' : await lastCommitTitle($)))
       else if (/\bgit push\b/.test(e.command)) say($, 'push')
     }
     return r

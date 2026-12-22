@@ -167,3 +167,6 @@ export function commitTitle(command: string): string {
   const m = /\s-[a-zA-Z]*m\s+(?:"([^"\n]+)|'([^'\n]+))/.exec(command)
   return m?.[1] ?? m?.[2] ?? ''
 }
+
+// ponytail: told by the text; a command that moves (`cd`, `git -C`) may commit outside the session's folder.
+export const leavesFolder = (command: string) => /\b(cd|pushd)\s|\bgit\s+-C\b/.test(command)
