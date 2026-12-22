@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: small-search-stays-inline
+context:
+  scaffold_script: setup.sh

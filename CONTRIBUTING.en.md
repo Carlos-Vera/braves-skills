@@ -13,6 +13,17 @@ Use [Conventional Commits](https://www.conventionalcommits.org/):
 AI co-authorship (`Co-Authored-By: Claude`) is optional; if you add it, it
 goes alone in the last paragraph of the message.
 
+## Evals
+
+`evals/` checks that the skills fire when they should and behave as they say.
+If you change a skill that has a case, run its evals before the PR. They use
+your account's quota and run commands on your machine, so CI doesn't run them:
+
+```bash
+claude plugin eval . --runs 2 -j 6 --ablation none --scaffold --no-publish \
+  --allow-tools Bash Write Edit            # --case 'setup-*' filters by name
+```
+
 ## Language
 
 Skill content (the prompts Claude reads) is written in English. The
