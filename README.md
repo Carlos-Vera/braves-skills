@@ -37,12 +37,12 @@ Puedes ejecutarlo así:
 | `/braves-setup` | Te permite configurar tu entorno de trabajo para que Claude pueda trabajar contigo profesionalmente. Configura: identidad git, firma de commits (coautoría de IA OFF por defecto), política de PR/merge, Gemini Notebook opcional, adopción de tus propias skills/MCPs/plugins y chequeo de uso de lo instalado. |
 | `/braves-help` | Muestra esta caja de ayuda para saber que skill usar para cada tarea. |
 | `/braves-start` | Arranque de proyecto: te ayuda a crear: PRD, TRD, UI/UX, Flujo, Backend y Plan antes de tocar código. |
-| `/fable-plan` | Te hace las preguntas que un arquitecto senior hace antes de construir → un plan por fases con verificación. |
+| `/fable-plan` | Te hace las preguntas que un arquitecto senior hace antes de construir, con las de base en una sola tanda → un plan por fases con verificación. |
 | `/braves-opinion` | Décimo Hombre: crítica constructiva sin adulación. Veredicto SHIP / SHIP WITH CHANGES / RETHINK / KILL. |
-| `/braves-gemini` | Le pasas una tarea a Gemini y la resuelve aparte, sin gastar el contexto de tu sesión. Ves en la barra qué está haciendo mientras lo hace. El frontend y la UI van aquí por defecto. Necesitas suscripción de Gemini, además de la de Claude. |
+| `/braves-gemini` | Le pasas una tarea a Gemini y la resuelve aparte, sin gastar el contexto de tu sesión. Ves en la barra qué está haciendo mientras lo hace. Tus cambios sin commit quedan a salvo, sin commits de por medio. El frontend y la UI van aquí por defecto. Necesitas suscripción de Gemini, además de la de Claude. |
 | `/braves-security` | El Candado: realiza una auditoría de infraestructura (secretos, proxy de API, RLS, pooling, cache, rate limits, pruebas de carga con k6/Artillery) + código (OWASP). Solo reporta lo que demuestra el daño: quién ataca, qué control rompe y qué consigue; lo que depende de algo fuera del repo queda marcado para validar, sin severidad. |
 | `/braves-audit` | Auditoría Global (seguridad + sobre-ingeniería + rendimiento + accesibilidad). Escribe un `braves-audit-DATE.md` ejecutable en la raíz del repo. Con `diff` revisa a fondo solo los cambios de la rama. Cada CRITICAL o HIGH pasa antes por un subagente que intenta refutarlo. |
-| `/braves-fix` | Arregla bugs con evidencia obligatoria; ejecuta el runbook `braves-audit-DATE.md` si existe uno. |
+| `/braves-fix` | Arregla bugs con evidencia obligatoria. Si el arreglo es delicado o el bug ya había vuelto, lo revisa otro agente que no lo escribió. También ejecuta el runbook `braves-audit-DATE.md` si existe uno. |
 | `/braves-ship` | Cierre profesional: chequeos previos, commit con tu firma, PR/merge según tu configuración, checklist de release. |
 | `/braves-save` | Cierre de sesión: memorias + entrada de log al notebook AI Brain (Gemini Notebook). Se ofrece solo al pasar el umbral de contexto, y si quedan tareas le deja el traspaso preparado a la siguiente sesión que abras en ese proyecto, sin que copies nada. Cada bitácora lleva el tag del proyecto delante (`PRJ-…`) y va al cuaderno de ese proyecto, nunca al de otro. Si el proyecto ya está registrado la sube sin preguntar. |
 | `/braves-notebook` | Conecta la API completa de Gemini Notebook (fuentes, podcasts, reportes, quizzes, descargas) a Claude para usar como memoria y fuente de información, va de la mano con `/braves-save`: el save, al correr, crea/alimenta tu notebook AI Brain donde guarda la bitácora de tu sesión; conviene guardar antes de llegar al 40% de contexto de la sesión. |
@@ -52,7 +52,7 @@ Puedes ejecutarlo así:
 
 | Skill | Qué hace |
 |-------|----------|
-| `/desarrollo` | Planifica una feature y constrúyela mediante agentes delegados. |
+| `/desarrollo` | Planifica una feature y elige quién la construye: Claude lo pequeño, subagentes lo grande y Gemini el frontend. |
 | `codebase-memory` | Consultas estructurales de código mediante el grafo de codebase-memory-mcp. |
 | `delegate-by-default` | Delega solo cuando compensa: el trabajo grande que se divide en piezas independientes va a subagentes y lo que cabe en unas pocas llamadas se hace directo, para ahorrar tokens sin multiplicar el costo. Cada subagente arranca ya con las reglas de la casa inyectadas (artefactos en inglés, solución mínima, nada de nombres de clientes, verificar antes de decir "listo", firma de commit). |
 | `caveman` | Respuestas ultracomprimidas: quita la paja, conserva cada detalle técnico. Gasta muchos menos tokens — tú y los subagentes que despachas. |
@@ -117,11 +117,14 @@ momento para cambiar valores luego). Pregunta una cosa a la vez:
 7. Integración opcional con Gemini Notebook (logs de sesión enviados a un notebook "AI Brain" mediante el CLI no oficial `notebooklm-py`, instalado como herramienta global de `uv`, sin venv; login de Google asistido por navegador).
 8. Voz de copy: por defecto `humanizar` escribe con la voz de BravesLab; si quieres la tuya, el setup te hace las preguntas necesarias (marca, tono, tuteo/usted, público, palabras vetadas, ejemplos) y guarda tu estilo en `~/.claude/braves-voice.md`.
 9. Avisos sonoros: un tono cuando Claude necesita permiso y otro cuando termina la tarea, para que no tengas que vigilar la terminal. En Mac los eliges entre los ~120 tonos del sistema (sonidos de aviso, tonos de llamada y AlertTones) y el setup te los reproduce anunciando cada uno por número y nombre con voz en tu idioma; si prefieres no elegir, usa Iluminación para los permisos y Estelar para tarea terminada. En Windows suenan los sonidos estándar del sistema.
-10. Checkpoint de contexto: cuando la sesión pasa del porcentaje que elijas (40% por defecto) Claude te ofrece ejecutar `/braves-save` en el primer punto de corte limpio — no a mitad de una edición —, y si quedan tareas prepara el traspaso para que no tengas que copiar nada: la siguiente sesión que abras en ese proyecto lo recibe sola y sigue justo donde ibas. **Abres y ya sabe dónde quedaron las cosas — no tienes que ponerlo al día.** El traspaso queda en un `CONTEXTO.md` en la raíz del repo, para que lo veas y viaje con el proyecto si lo mueves de sitio; `braves-save` lo añade al `.gitignore` la primera vez, porque lleva dentro el estado de tu trabajo. El bloque igual se te muestra en pantalla, por si retomas desde otra máquina o desde fuera del proyecto. Nunca guarda sin tu sí, y vuelve a avisar cada 15 puntos por encima del umbral.
+10. Checkpoint de contexto: cuando la sesión pasa del porcentaje que elijas (40% por defecto) Claude te ofrece ejecutar `/braves-save` en el primer punto de corte limpio — no a mitad de una edición —, y si quedan tareas prepara el traspaso para que no tengas que copiar nada: la siguiente sesión que abras en ese proyecto lo recibe sola y sigue justo donde ibas. **Abres y ya sabe dónde quedaron las cosas — no tienes que ponerlo al día.** El traspaso queda en un `CONTEXTO.md` en la raíz del repo, para que lo veas y viaje con el proyecto si lo mueves de sitio; `braves-save` lo añade al `.gitignore` la primera vez, porque lleva dentro el estado de tu trabajo. Si retomas desde otra máquina o desde fuera del proyecto, abre ese archivo y pégalo. Nunca guarda sin tu sí, y vuelve a avisar cada 15 puntos por encima del umbral.
 11. MCPs opcionales, con configuración guiada: Perplexity (búsqueda web con IA), Firecrawl (rastreo/scraping de sitios), Chrome DevTools (debugging frontend), Playwright (automatización y pruebas de navegador), Codebase memory (grafo de conocimiento del código), n8n (construcción de workflows), Context7 (docs actualizadas de librerías).
 12. Adopción de tus propias skills, MCPs y plugins en la caja: las skills se copian al plugin, los MCPs extra entran al set curado, y los plugins se registran como parte de tu kit estándar para máquinas nuevas.
 13. Chequeo de uso (en re-ejecuciones): audita cada MCP, skill y plugin contra los transcripts de sesión y te dice los días sin uso — siempre con número: si algo nunca se usó, muestra cuándo se instaló y cuántos días de historial cubre el análisis. Antes de retirar algo te dice con qué choca y qué cubre el hueco; nunca desinstala sin tu sí explícito.
-14. Modern Web Guidance: te recomienda la skill oficial de Google Chrome para trabajo web (APIs modernas, accesibilidad y compatibilidad Baseline, consultadas con un CLI local, sin API key) y, si dices que sí, la instala y deja su CLI en tus permisos para que no te pregunte en cada consulta.
+14. Reglas de la casa para subagentes: cada subagente arranca sabiendo cómo trabajas (ON por defecto).
+15. Caveman en subagentes: te informan en corto y gastan menos tokens (ON por defecto).
+16. Panel lateral con el uso de la sesión y una mascota animada (OFF por defecto).
+17. Modern Web Guidance: te recomienda la skill oficial de Google Chrome para trabajo web (APIs modernas, accesibilidad y compatibilidad Baseline, consultadas con un CLI local, sin API key) y, si dices que sí, la instala y deja su CLI en tus permisos para que no te pregunte en cada consulta.
 
 La configuración vive en `~/.claude/braves-skills.json`:
 
@@ -151,7 +154,9 @@ La configuración vive en `~/.claude/braves-skills.json`:
   "releases": { "versioning": "semver", "always_ask": true, "recommend_at_key_moments": true },
   "mcps": [],
   "plugins": [],
-  "adopted_skills": []
+  "adopted_skills": [],
+  "subagent_rules": { "enabled": true, "caveman": true },
+  "panel": { "enabled": false }
 }
 ```
 
@@ -161,6 +166,9 @@ por defecto si `language` no está definido).
 ## Contribuir
 
 Consulta [CONTRIBUTING.md](CONTRIBUTING.md) para saber cómo colaborar en el proyecto.
+
+Las skills también se prueban: 11 casos en `evals/` comprueban que 7 de ellas
+responden como deben. Si cambias una, sabes si la rompiste antes de abrir el PR.
 
 ## Contribuidores
 
