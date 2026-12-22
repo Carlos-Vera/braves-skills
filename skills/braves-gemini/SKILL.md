@@ -58,15 +58,18 @@ sh "${CLAUDE_SKILL_DIR}/../../scripts/gemini-dispatch.sh" --snapshot "<dir>"
 
 It makes no commit and leaves the index and branch alone, so it needs no
 permission and sweeps nobody's files into the history. The snapshot is kept
-for 30 days. Take a second one
+for at least 30 days. Take a second one
 after the dispatch: `git diff <before> <after>` is what changed in between,
 new files included. If someone else edits the repo meanwhile, their changes
 show up there too.
 
 To undo a bad dispatch, first list what it changed with
 `git diff --name-status <before> <after>`. Bring back the modified and
-deleted files with `git restore --source=<before> --worktree -- <files>` and
-remove the ones it added. Name the files; never `git reset --hard`, which
+deleted files with `git restore --source=<before> --worktree -- <files>`.
+The diff shows what changed, not who changed it, and the snapshot has no copy
+of an added file. Remove one only when the brief or Gemini's own report
+accounts for it; list the rest and ask. The same goes for edits that aren't
+Gemini's: leave them alone. Name the files; never `git reset --hard`, which
 also drops the user's uncommitted work.
 
 Tell Gemini in the prompt: **do not commit, do not push, leave the changes

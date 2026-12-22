@@ -30,6 +30,9 @@ summary, and mention to the user that they can enable Gemini Notebook with
 
 ## Step 0: Project Identity — Tag and Notebook
 
+If nothing significant happened in the session (see Step 1), say so and stop
+here: no questions, no config writes, no empty memories or log.
+
 Every log belongs to one project. Resolve which one BEFORE anything else: it
 decides both the filename prefix and the notebook that receives the upload.
 Those are the two failure modes this prevents — a log you can't attribute
@@ -95,8 +98,6 @@ Go through the whole conversation and identify:
 - **Open threads** - anything left unfinished or to revisit next time
 - **Revealed user preferences** - any new feedback on how the user likes to
   work
-
-If nothing significant happened, say so and stop: no empty memories or log.
 
 **Important: Summarize actions, not raw content.**
 
