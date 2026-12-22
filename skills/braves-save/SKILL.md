@@ -72,35 +72,8 @@ where the code lives.
 ## Step 0.5: Verify the AI Brain Notebook Exists
 
 Only when Step 0 resolved to the general AI Brain (no project-specific
-notebook registered).
-
-Before doing anything, check whether the user already has a Brain notebook
-configured.
-
-**Look for the saved notebook ID:**
-Look for a memory or config file that stores the Brain notebook ID. Check the
-memory index for a reference like `brain_notebook_id`.
-
-**If no notebook ID is saved:**
-
-1. List existing notebooks: `notebooklm list --json`
-2. Look for one titled "AI Brain" or similar (e.g. "[Name]'s AI Brain")
-3. **If found:** Use that notebook ID going forward
-4. **If NOT found:** Tell the user:
-   > "You don't have an AI Brain notebook yet. This is where I'll save a
-   > summary of every session so you can search, query, or generate reports
-   > from your history over time. Want me to create it now?"
-5. If the user agrees, create it: `notebooklm create "[Name]'s AI Brain" --json`
-6. Save the notebook ID in a memory file so future sessions find it
-   automatically:
-   ```
-   Memory file: reference_brain_notebook.md
-   Content: Brain notebook ID, title, and when it was created
-   ```
-   Also update the MEMORY.md index.
-
-**If the notebook ID is ALREADY saved:** Verify it still exists with
-`notebooklm list --json`. If it was deleted, repeat the creation flow above.
+notebook registered): follow `${CLAUDE_SKILL_DIR}/references/brain-notebook.md`
+to find it, or to create it with the user's OK.
 
 ### Security: Validate the Notebook ID
 
@@ -348,96 +321,13 @@ Keep it brief. No need to read the full summary - just confirm it's done.
 Only when the save is a mid-session checkpoint AND tasks remain. If the work
 is finished, stop at Step 5 — a handoff block for nothing is noise.
 
-Write ONE markdown block, in the user's `language`, that a fresh conversation
-starts from. It is the only thing that survives the context reset, so it
-carries the state, not the story:
+Follow `${CLAUDE_SKILL_DIR}/references/handoff.md`: one markdown block,
+written to `CONTEXTO.md` in the project root (mode 600, listed in that
+`.gitignore`), not printed in the chat.
 
-````markdown
-```markdown
-# Continuación: <session name>
+## When Something Fails
 
-**Dónde quedamos:** <1-2 lines: what was just finished and what is half done>
-
-**Siguiente tarea:** <the very next concrete action, with file paths>
-
-**Pendientes:** <ordered list of the remaining tasks>
-
-**Contexto necesario:**
-- Repo/branch: <repo>, `<branch>`, <clean | uncommitted changes in X>
-- Key files: <paths that matter, with what they do>
-- Decisions already made (do not re-litigate): <the ones that constrain the work>
-- Blockers/open questions: <anything waiting on the user or a third party>
-
-**Bitácora:** `~/.claude/sessions/<log-name>.md` (also in the AI Brain notebook)
-```
-````
-
-Write it — the inner markdown, without the outer fence — to `CONTEXTO.md` in the project root (the root registered in Step 0, not the cwd),
-with mode 600, and make sure the `.gitignore` there lists `CONTEXTO.md` —
-append the line if it is missing and tell the user you did. The block carries
-the state of the work: paths on the user's disk, settled decisions, third
-parties. The root of a repo is exactly where an unignored file gets committed
-by accident, and in a public repo that commit is the leak.
-
-The `braves-handoff` SessionStart hook serves it to the next session opened in
-this project and stamps it as served, so the user stops carrying it between
-conversations by hand. The file itself stays put: the user sees it between
-sessions, misses it when it is gone, and it travels with the project instead of
-being orphaned the moment the folder changes path.
-
-Don't print it in the chat. A screen of handoff nobody reads buries the
-confirmation. Give its path instead (Step 5): a session opened outside the
-project root, on another machine, or without the plugin opens that file and
-pastes it.
-
-Rules:
-- Concrete over narrative: paths, branch names, commands. No recap of the
-  conversation.
-- Carry the decisions, not the debate. The new session must not reopen what
-  was already settled.
-- Never inline secrets — Step 1.5 sanitization applies here too.
-- Tell the user in one line that the next session in this project picks it up
-  on its own, and give the path of `CONTEXTO.md` for any other case.
-
-## Error Handling
-
-- If Gemini Notebook authentication fails: save memories locally, skip the
-  notebook upload, warn the user
-- If the Brain notebook was deleted: recreate it and update the saved ID
-- If the notebook registered for the project no longer exists: say which
-  project and tag it belonged to, then offer to pick another or create it —
-  never fall back to whichever notebook is at hand
-- If the project resolves to no tag and the user can't be asked (unattended
-  run): save locally with no prefix and skip the upload; an untagged log is
-  recoverable, one in the wrong notebook is not
-- If there's nothing significant to save: just say so, don't force empty
-  memories
-- If the `notebooklm` CLI isn't found: try `~/.local/bin/notebooklm`; if
-  that fails, point the user to the braves-notebook install (`uv tool`)
-- If the sessions directory can't be created: warn the user, don't fall back
-  to `/tmp`
-- If a stored notebook ID fails validation: warn the user it may be
-  corrupted, ask them to run `notebooklm list --json` to get the correct ID
-- If the CLI has no `label` command (notebooklm-py < 0.8.0): upload without a
-  label, say so once, and suggest upgrading — never fail the save over it
-- If the label registered for the project no longer exists in the notebook:
-  say which one is missing and offer the current list; never silently pick a
-  neighbouring label
-
-## Prerequisites
-
-This skill requires the `notebooklm-py` CLI (only if `notebooklm.enabled` is
-`true`). See the braves-notebook skill for setup instructions:
-1. Install: `uv tool install "notebooklm-py[browser]"` plus Chromium for
-   Playwright (exact commands in braves-notebook)
-2. Authenticate with braves-notebook's login script, not `notebooklm login`
-3. The skill handles everything else automatically on first run
-
-### CLI Integrity Verification
-
-Before first use in any session, verify the notebooklm CLI is legitimate:
-1. Run: `which notebooklm || echo 'not found'` to locate the binary
-2. Verify `uv tool list` shows `notebooklm-py` and that the binary resolves
-   into `$(uv tool dir)/notebooklm-py/` (`readlink "$(which notebooklm)"`)
-3. If the binary exists but isn't that uv tool, warn the user it may not be
-   legitimate and do NOT run it
+Memories and the local log are always saved first, so a failed upload never
+fails the save. Say what was skipped. For authentication errors, a missing
+CLI, notebook, label or tag, or the first use of the CLI in a session, read
+`${CLAUDE_SKILL_DIR}/references/errors.md`.

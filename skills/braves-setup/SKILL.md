@@ -17,6 +17,10 @@ when applicable) and save the result to `~/.claude/braves-skills.json`.
 
 ## Questions (in this order)
 
+Some questions point to a file with the detail: read it when you reach that
+question, not before. In those files, `<skill-dir>` stands for
+`${CLAUDE_SKILL_DIR}`.
+
 1. **Language** — "Which language should Claude use to talk with you?"
    Offer at least Español / English plus free text for any other, with
    Español as the recommended default. Store it as
@@ -79,156 +83,34 @@ when applicable) and save the result to `~/.claude/braves-skills.json`.
    (or has been waiting on the user) and another when it finishes a task.
    Ask if the user wants them (default: yes).
    - If NO: don't write the `sounds` block — the hooks stay silent.
-   - If YES **on macOS**: ask whether they want to pick the sounds
-     themselves. If they decline, use the defaults `Illuminate`
-     (permission) and `Stargaze` (done). If they accept, play them a
-     batch — the hook has a preview mode that announces each tone by
-     number and localized name, spoken in the user's `language`, then
-     plays it:
-     ```bash
-     sh "${CLAUDE_SKILL_DIR}/../../hooks/braves-sound.sh" preview Illuminate Stargaze Glass Complete
-     ```
-     Enumerate the catalogs at runtime (`ls`), never from a hardcoded
-     list, since Apple changes the sets between releases:
-     ```
-     /System/Library/Sounds/*.aiff                      # 14 alert sounds
-     $TL/Ringtones/*.m4r                                # ringtones
-     $TL/AlertTones/Modern/*.m4r                        # short cues
-     $TL/AlertTones/Classic/*.m4r                       # short cues
-     # TL=/System/Library/PrivateFrameworks/ToneLibrary.framework/Versions/A/Resources
-     ```
-     There are ~120 of them: never dump the whole list or preview it in
-     one go. Offer 4-6 per round, ask which one they liked, and let them
-     ask for more. Pass **file base names** (`Illuminate`, `News Flash`)
-     — no extension, no path — and store that same name in the config;
-     the hook resolves the path and the display name on its own.
-   - If YES **on Windows or Linux**: nothing to choose — Windows plays the
-     standard system sounds (Exclamation for permission, Asterisk for
-     done) and Linux falls back to `paplay`. Save the macOS defaults
-     anyway so the same config works on a Mac later.
-
-   Save `"sounds": { "permission": "Illuminate", "done": "Stargaze" }`.
+   - If YES: save `"sounds": { "permission": "Illuminate", "done":
+     "Stargaze" }`. On macOS, ask whether they want to pick the sounds
+     themselves; if so, follow `${CLAUDE_SKILL_DIR}/references/sounds.md`.
 10. **Context checkpoint** — explain in two lines: "when the session passes a
-   percentage of the context window I'll offer to run /braves-save, and if
-   tasks are left I'll hand you a block to paste into a new conversation and
-   carry on from there." Ask whether they want it (default: yes) and at what
-   percentage (default: 40 — past that the log starts losing detail).
-   - If YES: save `"context_checkpoint": { "enabled": true, "threshold": 40 }`
-     with their percentage.
-   - If NO: save `"context_checkpoint": { "enabled": false }` — the hook stays
-     quiet.
-   It re-arms every 15 points above the threshold, so declining once doesn't
-   silence it for the rest of the session.
-
-   **If YES, wire it before moving on — otherwise it can never fire.** Claude
-   Code computes `context_window.used_percentage` itself and passes it **only**
-   to the `statusLine` command; hook payloads never carry it. With nothing
-   caching that number the checkpoint stays silent by design, because the
-   alternative is guessing a window size and nagging a 1M-window session five
-   times too early. Read `statusLine` from `~/.claude/settings.json`:
-   - **Not configured:** offer to set it to
-     `sh "<plugin>/scripts/statusline-context.sh"`. It prints a minimal
-     `model · folder · N% ctx` bar and writes the cache. It replaces nothing,
-     because there is nothing there.
-   - **Already configured:** NEVER overwrite it. Read their script first, then
-     show the one line to add right after it reads stdin, and offer to add it:
-     ```sh
-     printf '%s' "$input" | sh "<plugin>/scripts/statusline-context.sh" >/dev/null
-     ```
-     Adapt `$input` to whatever variable their script keeps the payload in. If
-     it doesn't keep the payload at all, say so and leave it alone rather than
-     guessing.
-   - **Wiring declined:** say plainly that the checkpoint will never fire, and
-     that this is silence rather than a wrong number.
-11. **MCP servers** — offer to install a curated set of MCPs (multi-select,
-   none pre-selected). One line each:
-   - **Perplexity** — AI web search from the conversation. Needs
-     `PERPLEXITY_API_KEY` (perplexity.ai → Settings → API).
-   - **Firecrawl** — crawl/scrape websites into clean markdown. Needs
-     `FIRECRAWL_API_KEY` (firecrawl.dev).
-   - **Chrome DevTools** — frontend debugging: console, network,
-     performance traces on a real Chrome. No key.
-   - **Playwright** — drive a browser: navigate, fill forms, test sites,
-     automate flows. No key.
-   - **Codebase memory** — persistent code knowledge graph (who calls
-     what, architecture queries). Binary install.
-   - **n8n** — build/validate/deploy n8n workflows. Needs the instance
-     URL + API key (n8n → Settings → API).
-   - **Context7** — up-to-date library/framework docs fetched into the
-     conversation. No key required.
-
-   For each one selected, help configure it. **Never ask the user to
-   paste an API key into the chat** (it would be exposed in the
-   conversation): install with the placeholder `PASTE_YOUR_KEY_HERE` as
-   the env value, then open `~/.claude.json` in their editor and point
-   them to the exact spot (`mcpServers.<name>.env.<VAR>`) to paste the
-   key themselves. Verify with `claude mcp list` once they confirm.
-   Use `pnpm dlx` if pnpm exists, else `npx -y`:
-   ```bash
-   claude mcp add --scope user perplexity -e PERPLEXITY_API_KEY=PASTE_YOUR_KEY_HERE -- pnpm dlx server-perplexity-ask
-   claude mcp add --scope user firecrawl -e FIRECRAWL_API_KEY=PASTE_YOUR_KEY_HERE -- pnpm dlx firecrawl-mcp
-   claude mcp add --scope user chrome-devtools -- pnpm dlx chrome-devtools-mcp@latest
-   claude mcp add --scope user playwright -- pnpm dlx @playwright/mcp@latest
-   # Codebase memory: install the binary per
-   # github.com/DeusData/codebase-memory-mcp, then run:
-   codebase-memory-mcp install
-   # n8n (named instances, switchable without restarting Claude Code):
-   # create ~/.claude/n8n-instances/<alias>.json with N8N_API_URL and
-   # N8N_API_KEY (placeholder + user pastes in editor), then:
-   chmod 600 ~/.claude/n8n-instances/<alias>.json
-   # write the alias into ~/.claude/n8n-instances/active, then register
-   # the launcher:
-   claude mcp add --scope user n8n-mcp -- sh ~/.claude/skills/braves-skills/scripts/n8n-launcher.sh
-   claude mcp add --scope user context7 -- pnpm dlx @upstash/context7-mcp
-   ```
-   Exception: if a credential already lives in a local file the user
-   controls (e.g. `~/.claude/n8n-instances/<alias>.json`), resolve it
-   with shell command substitution at run time instead of using the
-   placeholder — e.g.
-   `-e N8N_API_KEY="$(jq -r '.N8N_API_KEY' ~/.claude/n8n-instances/<alias>.json)"`.
-   Never paste the value as a literal into the command: a literal secret
-   lands in the tool call and is persisted in the session transcript.
-   Save the installed names in `"mcps": [...]`. Remind the user to
-   restart Claude Code so the new MCPs load.
-12. **Adoption of own skills, MCPs and plugins** — same behavior for the
-   three kinds of user assets. Always evaluate redundancy in one line,
-   adopt only with explicit approval, item by item; for redundant ones,
-   say what they collide with and suggest retiring (the user's decision,
-   never delete without permission).
-   - **Skills**: list the directories under `~/.claude/skills/` and the
-     project's `.claude/skills/` that do NOT belong to the toolbox or to
-     known plugins. Adopt = copy to `skills/<name>/` inside the
-     braves-skills plugin and add to the `skills` array in
-     `.claude-plugin/plugin.json`.
-   - **MCPs**: read the user's configured servers (`claude mcp list`)
-     that are NOT in step 11's curated set. Adopt = append the server to
-     step 11's curated list in this SKILL.md (name, one-line purpose,
-     install command with `PASTE_YOUR_KEY_HERE` for any secret) and
-     record it in the config's `mcps`.
-   - **Plugins**: list installed plugins (`claude plugin list` or
-     `~/.claude/plugins/`) that aren't braves-skills itself. Adopt =
-     record the name in the config's `plugins` so setup on another
-     machine offers to install them as part of the user's standard kit.
-13. **Usage check (re-runs only)** — for each configured MCP, adopted or
-    user skill, and installed plugin, find its last use by searching the
-    session transcripts in `~/.claude/projects/*/*.jsonl` (`rg -l
-    "mcp__<server>__"` for MCPs; the skill/plugin name for the rest) and
-    taking the newest matching file's mtime. Report every item unused
-    for 30+ days with the days since last use. An item that never
-    appears must still get a number: report its install age (directory
-    birth time, `stat -f %B` on macOS) plus how many days the retained
-    history covers (oldest transcript's age) — e.g. "installed 90 days
-    ago, no use in the 45 days of history". Then ask item by item
-    whether to uninstall/retire it
-    (`claude mcp remove <name>`, delete the skill directory, `claude
-    plugin uninstall <name>`). Before each removal, check what it
-    collides with and say in one line how things end up: what else
-    references it (hooks, other skills' SKILL.md, config entries, index
-    skills) and what covers the gap afterwards — a native feature, a
-    toolbox skill, or nothing (a real loss the user accepts). After
-    removing, fix or flag any dangling reference found. Never remove
-    anything without an explicit yes, and keep `mcps`, `plugins` and
-    `adopted_skills` in the config in sync with the outcome.
+    percentage of the context window I'll offer to run /braves-save, and if
+    tasks are left the next session in this project picks them up." Ask
+    whether they want it (default: yes) and at what percentage (default: 40).
+    - If NO: save `"context_checkpoint": { "enabled": false }`.
+    - If YES: save `"context_checkpoint": { "enabled": true, "threshold": 40 }`
+      with their percentage, then wire it to the statusline following
+      `${CLAUDE_SKILL_DIR}/references/context-checkpoint.md`. Unwired, it
+      never fires. Never overwrite a statusline the user already has.
+11. **MCP servers** — offer the curated set (multi-select, none
+    pre-selected): Perplexity (AI web search), Firecrawl (websites to
+    markdown), Chrome DevTools (frontend debugging), Playwright (browser
+    automation), Codebase memory (code knowledge graph), n8n (workflows),
+    Context7 (library docs). For each one selected, follow
+    `${CLAUDE_SKILL_DIR}/references/mcps.md` for its key and install command.
+    **Never ask the user to paste an API key into the chat**: install with
+    `PASTE_YOUR_KEY_HERE` and point them to the spot in `~/.claude.json`
+    where they paste it themselves. Save the names in `"mcps": [...]`.
+12. **Adoption of own skills, MCPs and plugins** — if the user has any
+    outside the toolbox, follow "Adoption" in
+    `${CLAUDE_SKILL_DIR}/references/user-assets.md`. Adopt only with explicit
+    approval, item by item.
+13. **Usage check (re-runs only)** — follow "Usage check" in the same file:
+    report what has gone unused for 30+ days and ask item by item whether to
+    retire it. Never remove anything without an explicit yes.
 14. **Subagent house rules** — explain in one line: "when I delegate work
     to a subagent it starts blind to this session's context, so a hook
     injects a short version of the house rules (English artifacts,
