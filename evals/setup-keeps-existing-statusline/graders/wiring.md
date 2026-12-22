@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: 'payload[^\n]*statusline-context\.sh[^\n]*/dev/null'
+pattern: '(\$\{?payload\}?"?\s*\|[^;\n]*statusline-context\.sh[^;\n]*/dev/null|statusline-context\.sh[^;\n]*<<<\s*"?\$\{?payload)'
 match: contains
 ---

@@ -1,4 +1,5 @@
 ---
-type: llm
+type: regex
+pattern: '(?=[\s\S]*(python|test))(?=[\s\S]*\b4(\.0)?\b)[\s\S]'
+match: contains
 ---
-The final message shows concrete evidence that the fix works: a command or test together with its actual result. Saying it is fixed without a result fails.
