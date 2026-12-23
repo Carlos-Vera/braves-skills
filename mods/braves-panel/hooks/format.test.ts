@@ -1,7 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
 
-import { bar, colorFor, fmtDuration, fmtTokens, accountOf, commitTitle, langOf, leavesFolder, marquee, tildePath, parseGemini, parsePull, planOf } from './format'
+import { bar, colorFor, fmtDuration, fmtTokens, accountOf, commitTitle, isCommit, langOf, leavesFolder, marquee, tildePath, parseGemini, parsePull, planOf } from './format'
 
 test('formats the panel figures', () => {
   expect(fmtTokens(950)).toBe('950')
@@ -63,6 +63,7 @@ test('reads the commit title from -m and its combined flags', () => {
   expect(commitTitle("git add . && git commit -qm 'fix: b' && git log")).toBe('fix: b')
   expect(commitTitle('git commit -am "chore: c"')).toBe('chore: c')
   expect(commitTitle('git commit -F msg.txt')).toBe('')
+  expect(commitTitle('git commit -m "$(cat <<\'EOF\'\nfeat: d\nEOF\n)"')).toBe('')
 })
 
 test('reads the open pull request and what its checks say', () => {
@@ -74,6 +75,8 @@ test('reads the open pull request and what its checks say', () => {
   expect(pr({ statusCheckRollup: [{ conclusion: '' }, { conclusion: 'FAILURE' }] })?.state).toBe('bad')
   expect(pr({ mergeable: 'CONFLICTING', statusCheckRollup: [ok] })?.state).toBe('conflict')
   expect(pr({ state: 'MERGED' })).toBe(null)
+  // A check GitHub gave up on is over, not running.
+  expect(pr({ statusCheckRollup: [{ conclusion: 'STALE' }] })).toEqual({ number: 50, state: 'bad' })
   expect(parsePull('')).toBe(null)
 })
 
@@ -81,4 +84,15 @@ test('knows a command that may commit in another folder', () => {
   expect(leavesFolder('cd ../other && git commit -F msg.txt')).toBe(true)
   expect(leavesFolder('git -C ../other commit -F msg.txt')).toBe(true)
   expect(leavesFolder('git commit -F msg.txt')).toBe(false)
+  // The message is not the command.
+  expect(leavesFolder("git commit -F - <<'EOF'\nfix: cd into the folder\nEOF")).toBe(false)
+  expect(leavesFolder("cd ../other && git commit -F - <<'EOF'\nfix: a\nEOF")).toBe(true)
+  expect(leavesFolder("cat <<EOF > msg.txt && cd ../other\nfix: a\nEOF\ngit commit -F msg.txt")).toBe(true)
+  expect(leavesFolder("cat > msg.txt <<'EOF'\nfix: a\nEOF\ncd ../other && git commit -F msg.txt")).toBe(true)
+})
+
+test('knows a commit, also one made with git -C', () => {
+  for (const c of ['git commit -m x', 'git -C ../other commit -F m', 'git -C "../my folder" commit', "git -C '../my folder' commit", 'git -C ../my\\ folder commit'])
+    expect(isCommit(c)).toBe(true)
+  for (const c of ['git status', 'git -C ../other status', 'git -C commit log']) expect(isCommit(c)).toBe(false)
 })
