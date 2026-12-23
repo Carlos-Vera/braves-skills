@@ -18,6 +18,9 @@ Play a sample once they've chosen, in their `language`:
 say "Hola, así van a sonar mis respuestas."
 ```
 
-What it reads: the prose of the answer. Code, tables, links and paths are
-skipped, and a long answer is cut at about 40 seconds, keeping the closing
-question. To turn it off, set `"voice_replies": { "enabled": false }`.
+What it reads: the prose of the answer. Code blocks, tables and URLs are
+skipped; a path is read as its file name and inline code is read as text. A
+long answer is cut at about 40 seconds, keeping the closing question. To turn it off, set `"voice_replies": { "enabled": false }`.
+
+In Spanish, a few English terms the voice garbles (commit, bug, GitHub) are
+respelled in `SPANISH_RESPELL`, in `hooks/braves-voice.sh`.
