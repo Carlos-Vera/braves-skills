@@ -197,5 +197,100 @@ else
   fail "context: wired to UserPromptSubmit, not to Stop" "hooks.json still runs the checkpoint on Stop"
 fi
 
+# --- braves-voice ---------------------------------------------------------
+
+# A fake `say` records what it was told to read, and a fake `uname` makes the
+# hook believe it is on a Mac, so CI on Linux runs the same cases.
+setup_voice() {
+  setup_home
+  mkdir -p "$HOME/bin" "$HOME/apps/BravesTalk.app"
+  printf '#!/bin/sh\necho Darwin\n' > "$HOME/bin/uname"
+  # shellcheck disable=SC2016 # $HOME must expand when the stub runs, not now
+  printf '#!/bin/sh\ncat > "$HOME/said.tmp"; mv "$HOME/said.tmp" "$HOME/said"; sleep 5\n' > "$HOME/bin/say"
+  chmod +x "$HOME/bin/uname" "$HOME/bin/say"
+  printf '{ "voice_replies": { "enabled": true } }' > "$HOME/.claude/braves-skills.json"
+}
+
+# speak <answer> — prints what `say` received; returns the hook's exit code.
+speak() {
+  rm -f "$HOME/said"
+  jq -n --arg m "$1" '{last_assistant_message: $m}' |
+    PATH="$HOME/bin:$PATH" BRAVES_APPS_DIR="$HOME/apps" \
+    CLAUDE_CODE_ENTRYPOINT="${ENTRYPOINT:-cli}" sh "$ROOT/hooks/braves-voice.sh" speak || return 1
+  tries=0
+  while [ ! -f "$HOME/said" ] && [ "$tries" -lt 30 ]; do sleep 0.1; tries=$((tries + 1)); done
+  cat "$HOME/said"
+}
+
+setup_voice
+# shellcheck disable=SC2016 # the backticks are Markdown under test
+out=$(speak '## Listo
+
+Mira `hooks/deep/braves-voice.sh` y [la guía](https://example.com/x).
+
+```sh
+rm -rf secreto
+```
+
+| Columna | Otra |
+|---|---|
+
+- Tests y/o CI: **bien**')
+want='Listo. Mira braves-voice.sh y la guía. Tests y/o CI: bien.'
+if [ "$out" = "$want" ]; then pass "voice: reads the prose, skips code, tables, links and paths"
+else fail "voice: reads the prose, skips code, tables, links and paths" "got: $out"; fi
+
+pid=$(cat "$HOME/.claude/braves-voice.pid")
+if kill -0 "$pid" 2>/dev/null; then
+  sh "$ROOT/hooks/braves-voice.sh" hush
+  sleep 0.2
+  if kill -0 "$pid" 2>/dev/null; then fail "voice: a new prompt silences it" "say is still running"
+  else pass "voice: a new prompt silences it"; fi
+else
+  fail "voice: a new prompt silences it" "say was not running under the recorded pid"
+fi
+
+# A recycled pid must never cost the user some other process.
+sleep 5 & other=$!
+printf '%s' "$other" > "$HOME/.claude/braves-voice.pid"
+sh "$ROOT/hooks/braves-voice.sh" hush
+if kill -0 "$other" 2>/dev/null; then pass "voice: hush only ever kills say"
+else fail "voice: hush only ever kills say" "it killed an unrelated process"; fi
+kill "$other" 2>/dev/null
+wait "$other" 2>/dev/null
+
+long=$(i=0; while [ "$i" -lt 60 ]; do printf 'Esta es la frase %s. ' "$i"; i=$((i + 1)); done)
+out=$(speak "$long
+
+¿Lo publico?")
+case "$out" in
+  *"frase 59"*) fail "voice: cuts a long answer but keeps the closing question" "it read everything" ;;
+  *". ¿Lo publico?") pass "voice: cuts a long answer but keeps the closing question" ;;
+  *) fail "voice: cuts a long answer but keeps the closing question" "got: $out" ;;
+esac
+
+# Each of these must exit non-zero, which is what makes hooks.json play the tone.
+expect_mute() {
+  if out=$(speak "Hola."); then fail "$1" "it spoke: $out"; else pass "$1"; fi
+}
+if speak '```
+solo código
+```' >/dev/null; then fail "voice: an answer with no prose falls back to the tone" "it spoke"
+else pass "voice: an answer with no prose falls back to the tone"; fi
+ENTRYPOINT=sdk-cli; expect_mute "voice: silent in headless runs"; ENTRYPOINT=cli
+printf '{}' > "$HOME/.claude/braves-skills.json"
+expect_mute "voice: off unless the user enabled it"
+setup_voice; rm -rf "$HOME/apps/BravesTalk.app"
+expect_mute "voice: off without BravesTalk or Handy"
+mkdir "$HOME/apps/Handy.app"
+out=$(speak "Hola.")
+if [ "$out" = "Hola." ]; then pass "voice: works with Handy too"; else fail "voice: works with Handy too" "got: $out"; fi
+
+if jq -e '[.hooks.Stop[].hooks[].command] | length == 1 and (.[0] | test("braves-voice.sh\" speak \\|\\| .*braves-sound.sh\" done"))' "$ROOT/hooks/hooks.json" >/dev/null; then
+  pass "voice: the done tone is the fallback, never a second sound"
+else
+  fail "voice: the done tone is the fallback, never a second sound" "check hooks.Stop in hooks.json"
+fi
+
 printf '\n%s passed, %s failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]
