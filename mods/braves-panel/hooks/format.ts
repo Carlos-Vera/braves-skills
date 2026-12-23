@@ -93,7 +93,7 @@ export const parsePull = (json: string): Pull | null => {
     if (p.state !== 'OPEN') return null
     if (p.mergeable === 'CONFLICTING') return { number: p.number, state: 'conflict' }
     const results = (p.statusCheckRollup ?? []).map(c => `${c.conclusion ?? ''}${c.state ?? ''}`)
-    const state = results.some(x => /FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED/.test(x)) ? 'bad'
+    const state = results.some(x => /FAILURE|ERROR|TIMED_OUT|CANCELLED|ACTION_REQUIRED|STALE/.test(x)) ? 'bad'
       : results.some(x => !/SUCCESS|NEUTRAL|SKIPPED/.test(x)) ? 'wait'
       : results.length > 0 ? 'ok' : 'none'
     return { number: p.number, state }
@@ -165,8 +165,15 @@ export const NEWS_TTL = 5 * 60000
 // The title a `git commit -m` / `-qm` / `-am` carries; empty for a heredoc or an editor.
 export function commitTitle(command: string): string {
   const m = /\s-[a-zA-Z]*m\s+(?:"([^"\n]+)|'([^'\n]+))/.exec(command)
-  return m?.[1] ?? m?.[2] ?? ''
+  const title = m?.[1] ?? m?.[2] ?? ''
+  return title.startsWith('$(') ? '' : title
 }
 
-// ponytail: told by the text; a command that moves (`cd`, `git -C`) may commit outside the session's folder.
-export const leavesFolder = (command: string) => /\b(cd|pushd)\s|\bgit\s+-C\b/.test(command)
+/** `git commit`, also with `-C <folder>` before the verb. */
+export const isCommit = (command: string) =>
+  /\bgit\s+(?:-C\s+(?:"[^"]*"|'[^']*'|(?:\\.|[^\s\\])+)\s+)*commit\b/.test(command)
+
+// ponytail: told by the text, heredoc bodies aside; a command that moves (`cd`, `git -C`) may commit
+// outside the session's folder.
+export const leavesFolder = (command: string) =>
+  /\b(cd|pushd)\s|\bgit\s+-C\b/.test(command.replace(/(?<!<)<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?^\s*\2\b/gm, '$3'))
