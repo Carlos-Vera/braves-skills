@@ -39,8 +39,8 @@ EOF
 }
 
 run_hook() {
-  # run_hook <hook name> <json payload>
-  printf '%s' "$2" | sh "$ROOT/hooks/$1" 2>&1
+  # run_hook <hook name> <json payload> [hook argument]
+  printf '%s' "$2" | sh "$ROOT/hooks/$1" ${3:+"$3"} 2>&1
 }
 
 expect_silent() {
@@ -214,12 +214,12 @@ setup_voice() {
 # speak <answer> — prints what `say` received; returns the hook's exit code.
 speak() {
   rm -f "$HOME/said"
-  jq -n --arg m "$1" '{last_assistant_message: $m}' |
+  jq -n --arg m "$1" '{session_id: "mine", last_assistant_message: $m}' |
     PATH="$HOME/bin:$PATH" BRAVES_APPS_DIR="$HOME/apps" \
     CLAUDE_CODE_ENTRYPOINT="${ENTRYPOINT:-cli}" sh "$ROOT/hooks/braves-voice.sh" speak || return 1
   tries=0
   while [ ! -f "$HOME/said" ] && [ "$tries" -lt 30 ]; do sleep 0.1; tries=$((tries + 1)); done
-  cat "$HOME/said"
+  cat "$HOME/said" 2>/dev/null
 }
 
 setup_voice
@@ -236,18 +236,39 @@ rm -rf secreto
 |---|---|
 
 - Tests y/o CI: **bien**')
-want='Listo. Mira braves-voice.sh y la guía. Tests y/o CI: bien.'
+want='Listo. [[slnc 350]] Mira braves-voice.sh y la guía. [[slnc 350]] Tests y/o CI: bien.'
 if [ "$out" = "$want" ]; then pass "voice: reads the prose, skips code, tables, links and paths"
 else fail "voice: reads the prose, skips code, tables, links and paths" "got: $out"; fi
 
-pid=$(cat "$HOME/.claude/braves-voice.pid")
+# gone <pid> — waits up to 3s for the process to finish dying.
+gone() {
+  tries=0
+  while kill -0 "$1" 2>/dev/null; do
+    [ "$tries" -lt 30 ] || return 1
+    sleep 0.1; tries=$((tries + 1))
+  done
+}
+
+read -r pid _ < "$HOME/.claude/braves-voice.pid"
 if kill -0 "$pid" 2>/dev/null; then
   sh "$ROOT/hooks/braves-voice.sh" hush
-  sleep 0.2
-  if kill -0 "$pid" 2>/dev/null; then fail "voice: a new prompt silences it" "say is still running"
+  if ! gone "$pid"; then fail "voice: a new prompt silences it" "say is still running"
   else pass "voice: a new prompt silences it"; fi
 else
   fail "voice: a new prompt silences it" "say was not running under the recorded pid"
+fi
+
+# Closing another session must not cut this one off; closing this one must.
+speak "Hola." >/dev/null
+read -r pid _ < "$HOME/.claude/braves-voice.pid"
+run_hook braves-voice.sh '{"session_id":"other"}' end >/dev/null
+sleep 0.3
+if ! kill -0 "$pid" 2>/dev/null; then
+  fail "voice: only its own session's end silences it" "another session cut it off"
+else
+  run_hook braves-voice.sh '{"session_id":"mine"}' end >/dev/null
+  if gone "$pid"; then pass "voice: only its own session's end silences it"
+  else fail "voice: only its own session's end silences it" "it kept talking"; fi
 fi
 
 # A recycled pid must never cost the user some other process.
@@ -265,9 +286,29 @@ out=$(speak "$long
 ¿Lo publico?")
 case "$out" in
   *"frase 59"*) fail "voice: cuts a long answer but keeps the closing question" "it read everything" ;;
-  *". ¿Lo publico?") pass "voice: cuts a long answer but keeps the closing question" ;;
+  *". [[slnc 350]] ¿Lo publico?") pass "voice: cuts a long answer but keeps the closing question" ;;
   *) fail "voice: cuts a long answer but keeps the closing question" "got: $out" ;;
 esac
+
+# Same promise when the question shares the paragraph, or is itself long.
+asks=$(i=0; while [ "$i" -lt 60 ]; do printf 'muy '; i=$((i + 1)); done)
+out=$(speak "$long ¿Es ${asks}${asks}largo?")
+case "$out" in
+  *"frase 59"*) fail "voice: keeps a long question inside the last paragraph" "it read everything" ;;
+  *"largo?") pass "voice: keeps a long question inside the last paragraph" ;;
+  *) fail "voice: keeps a long question inside the last paragraph" "got: $out" ;;
+esac
+
+out=$(speak 'Mira hooks/braves-voice.sh, 24/7. Si x < 5 y z > 3, a | b.
+
+Archivo | Estado
+--- | ---
+main.py | listo
+
+Fin.')
+want='Mira braves-voice.sh, 24/7. Si x < 5 y z > 3, a | b. [[slnc 350]] Fin.'
+if [ "$out" = "$want" ]; then pass "voice: short paths, comparisons and borderless tables"
+else fail "voice: short paths, comparisons and borderless tables" "got: $out"; fi
 
 # Each of these must exit non-zero, which is what makes hooks.json play the tone.
 expect_mute() {
@@ -285,6 +326,15 @@ expect_mute "voice: off without BravesTalk or Handy"
 mkdir "$HOME/apps/Handy.app"
 out=$(speak "Hola.")
 if [ "$out" = "Hola." ]; then pass "voice: works with Handy too"; else fail "voice: works with Handy too" "got: $out"; fi
+
+# The respelling is for the Spanish voice: in English it would break the word.
+printf '{ "language": "es", "voice_replies": { "enabled": true } }' > "$HOME/.claude/braves-skills.json"
+es=$(speak "El commit está en GitHub, sin debug.")
+printf '{ "language": "en", "voice_replies": { "enabled": true } }' > "$HOME/.claude/braves-skills.json"
+en=$(speak "The commit is on GitHub.")
+if [ "$es" = "El cómit está en guítjab, sin debug." ] && [ "$en" = "The commit is on GitHub." ]; then
+  pass "voice: respells English terms only for a Spanish voice"
+else fail "voice: respells English terms only for a Spanish voice" "got: $es / $en"; fi
 
 if jq -e '[.hooks.Stop[].hooks[].command] | length == 1 and (.[0] | test("braves-voice.sh\" speak \\|\\| .*braves-sound.sh\" done"))' "$ROOT/hooks/hooks.json" >/dev/null; then
   pass "voice: the done tone is the fallback, never a second sound"
