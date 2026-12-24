@@ -97,6 +97,14 @@ in Finder:
 claude plugin install quick-peek@braves-skills
 ```
 
+And `narrator` tells you out loud, in one or two sentences, what Claude did
+each turn. It uses your system's best voice and Haiku writes the summary, so
+it takes a little of your quota. Turn it on with `/narrator`:
+
+```bash
+claude plugin install narrator@braves-skills
+```
+
 **Questions?** Ask in
 [Discussions](https://github.com/Carlos-Vera/braves-skills/discussions) — the
 forum runs in Spanish, but English is answered too. Bugs go to
@@ -213,6 +221,10 @@ not just the maintainer:
   [better-claude](https://github.com/midudev/better-claude/tree/main/plugins/quick-peek)
   (MIT, Miguel Ángel Durán). Its copyright is in
   [mods/quick-peek/LICENSE](mods/quick-peek/LICENSE).
+- The `narrator` mod is a port of
+  [better-claude](https://github.com/midudev/better-claude/tree/main/plugins/narrator)
+  (MIT, Miguel Ángel Durán). Its copyright is in
+  [mods/narrator/LICENSE](mods/narrator/LICENSE).
 - `braves-save` and `braves-notebook` are ports of
   [BrainClaude](https://github.com/Carlos-Vera/BrainClaude) (Carlos Vera).
 

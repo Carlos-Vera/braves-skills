@@ -21,6 +21,12 @@
       "description": "The paths in Claude's replies become links: hover one to preview it, click it to show it in Finder. Ported from midudev/better-claude (MIT, Miguel Ángel Durán).",
       "source": "./mods/quick-peek",
       "category": "productivity"
+    },
+    {
+      "name": "narrator",
+      "description": "After each turn Claude tells you out loud what it did, in one or two sentences, with your system's best voice. Ported from midudev/better-claude (MIT, Miguel Ángel Durán).",
+      "source": "./mods/narrator",
+      "category": "productivity"
     }
   ]
 }

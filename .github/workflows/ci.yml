@@ -79,3 +79,5 @@ jobs:
           pnpm dlx @anthropic-ai/claude-code@2.1.325 plugin test mods/braves-panel
           pnpm dlx @anthropic-ai/claude-code@2.1.325 plugin test mods/image-preview
           pnpm dlx @anthropic-ai/claude-code@2.1.325 plugin test mods/quick-peek
+          pnpm dlx @anthropic-ai/claude-code@2.1.325 plugin test mods/narrator
+          node --test mods/narrator/test/*.test.js
