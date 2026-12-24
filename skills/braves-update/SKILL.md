@@ -35,8 +35,8 @@ Plugin root: `~/.claude/skills/braves-skills` (a git clone).
 
 ## Mods
 
-The optional mods (braves-panel, image-preview, quick-peek, and any added
-later) are separate plugins: Claude Code runs each from an installed copy
+The optional mods (braves-panel, image-preview, quick-peek, narrator, and any
+added later) are separate plugins: Claude Code runs each from an installed copy
 that the pull above doesn't refresh. Update every one that
 `claude plugin list` shows as `<name>@braves-skills`:
 
