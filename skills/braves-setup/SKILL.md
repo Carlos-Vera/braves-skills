@@ -86,14 +86,6 @@ question, not before. In those files, `<skill-dir>` stands for
    - If YES: save `"sounds": { "permission": "Illuminate", "done":
      "Stargaze" }`. On macOS, ask whether they want to pick the sounds
      themselves; if so, follow `${CLAUDE_SKILL_DIR}/references/sounds.md`.
-   - **Voice replies** — only on macOS with BravesTalk or Handy in
-     `/Applications` or `~/Applications`; otherwise don't mention it.
-     Explain in two lines: "I can read my answers aloud with your Mac's
-     voice, instead of the finish sound. It runs locally, spends no tokens,
-     and stops when you send another message." Ask if they want it
-     (default: no). If YES, save `"voice_replies": { "enabled": true }` and
-     follow `${CLAUDE_SKILL_DIR}/references/voice-replies.md` to pick a good
-     voice.
 10. **Context checkpoint** — explain in two lines: "when the session passes a
     percentage of the context window I'll offer to run /braves-save, and if
     tasks are left the next session in this project picks them up." Ask
@@ -188,7 +180,6 @@ Save to `~/.claude/braves-skills.json`:
   "projects": { "/abs/path/to/repo": { "tag": "PRJ", "name": "Project name", "notebook": "<id>" } },
   "voice": { "custom": false },
   "sounds": { "permission": "Illuminate", "done": "Stargaze" },
-  "voice_replies": { "enabled": false },
   "context_checkpoint": { "enabled": true, "threshold": 40 },
   "mcps": [],
   "plugins": [],
