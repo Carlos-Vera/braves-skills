@@ -27,8 +27,11 @@ ROOT="${CLAUDE_PLUGIN_ROOT:-$HOME/.claude/skills/braves-skills}"
 STAMP="$HOME/.claude/braves-skills-update-check"
 NOTICE="$HOME/.claude/braves-skills-update-notice"
 
-# Report what the last check found. Local read, never blocks.
-[ -s "$NOTICE" ] && cat "$NOTICE"
+current=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json")
+
+# Report what the last check found. Local read, never blocks. A notice written
+# for another installed version is stale: the user has updated since.
+grep -sF "(installed: v$current)" "$NOTICE"
 
 # Refresh at most once a day, and off the blocking path: SessionStart waits on
 # this hook, so `ls-remote` on a slow or offline network would stall every
@@ -37,7 +40,6 @@ if [ -z "$(find "$STAMP" -mtime -1 2>/dev/null)" ]; then
   touch "$STAMP"
   (
     latest=$(git -C "$ROOT" ls-remote --tags --refs origin 2>/dev/null | sed -n 's|.*refs/tags/v||p' | sort -V | tail -1)
-    current=$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json")
     # Redirect covers the whole `if`, so an up-to-date check clears a stale notice.
     if [ -n "$latest" ] && [ "$latest" != "$current" ] && \
        [ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -1)" = "$latest" ]; then

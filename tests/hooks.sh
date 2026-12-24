@@ -197,5 +197,26 @@ else
   fail "context: wired to UserPromptSubmit, not to Stop" "hooks.json still runs the checkpoint on Stop"
 fi
 
+# --- update notice ---------------------------------------------------------
+
+# The daily check writes the notice and only the next one rewrites it, so after
+# an update it used to keep offering the version the user already had.
+setup_home
+touch "$HOME/.claude/braves-skills-update-check"  # fresh stamp: no network
+installed=$(jq -r .version "$ROOT/.claude-plugin/plugin.json")
+notice() { printf 'BRAVES SKILLS: v99.0.0 is available (installed: v%s). Offer it.\n' "$1" > "$HOME/.claude/braves-skills-update-notice"; }
+
+notice "$installed"
+case "$(CLAUDE_PLUGIN_ROOT="$ROOT" run_hook braves-onboarding.sh '{}')" in
+  *"v99.0.0 is available"*) pass "update: a pending update is announced" ;;
+  *) fail "update: a pending update is announced" "the notice was not shown" ;;
+esac
+
+notice 0.0.1
+case "$(CLAUDE_PLUGIN_ROOT="$ROOT" run_hook braves-onboarding.sh '{}')" in
+  *"v99.0.0 is available"*) fail "update: a notice from before the update is not repeated" "it was shown again" ;;
+  *) pass "update: a notice from before the update is not repeated" ;;
+esac
+
 printf '\n%s passed, %s failed\n' "$PASSED" "$FAILED"
 [ "$FAILED" -eq 0 ]
